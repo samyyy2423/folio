@@ -16,6 +16,10 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
 - **Security: a redirect keeps your credentials at home.** http.folio dropped Authorization only when a redirect
   changed the host's name, and never Cookie: it also drops Cookie and Proxy-Authorization, and whenever the
   scheme, host or port changes, so https to http, or to another port, no longer carries them (DESIGN §193).
+- **Security: a PNG is no more bytes than its header says.** images.folio unpacked a PNG's pixels with no limit, so
+  a small file could take all of memory. It now works out from the header how many bytes they must be, and
+  unpacks no more, makes the picture only once that many have come, and refuses a picture of more than 100
+  million pixels, or a depth there isn't (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

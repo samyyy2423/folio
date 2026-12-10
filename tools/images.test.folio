@@ -3,6 +3,7 @@
 
 use "images.folio" as images
 use "base64.folio" as b64
+use "zip.folio" as zip
 
 to test_reading_png
     # rgba
@@ -101,6 +102,75 @@ to test_editing
     expect images's pixel(bigger, 7, 3) is list of 10, 20, 30, 255
     expect images's pixel(images's grey(made), 0, 0) is list of 76, 76, 76, 255
     expect images's pixel(images's new_image(1, 1, nothing), 0, 0) is list of 0, 0, 0, 0
+end
+
+# a PNG's pixels are no more bytes than its header says, a picture no more pixels than images.folio reads (DESIGN §193)
+to test_a_png_is_no_bigger_than_it_says
+    # 5 by 3, grey, 8 bits: 3 rows of a filter byte and 5 pixels
+    set made to images's image_from(a_png(5, 3, 0, 8, 0, 18 bytes))
+    expect pixels of made is b64's bytes_of_base64("AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/")
+    expect png_mistake(5, 3, 0, 8, 0, 19 bytes) is "the compressed data stands for more than the 18 bytes it should"
+    expect png_mistake(5, 3, 0, 8, 0, 100000 bytes) is "the compressed data stands for more than the 18 bytes it should"
+    expect png_mistake(5, 3, 0, 8, 0, 17 bytes) is "the PNG's pixels are cut short"
+    # interlaced, in 7 passes: 2, 2, none, 2, 4, 6 and 6 bytes
+    expect width of images's image_from(a_png(5, 3, 0, 8, 1, 22 bytes)) is 5
+    expect png_mistake(5, 3, 0, 8, 1, 23 bytes) is "the compressed data stands for more than the 22 bytes it should"
+    # 16 bits of red, green, blue and opacity: 8 bytes a pixel
+    expect width of images's image_from(a_png(3, 2, 6, 16, 0, 50 bytes)) is 3
+    expect png_mistake(3, 2, 6, 16, 0, 51 bytes) is "the compressed data stands for more than the 50 bytes it should"
+    # a header for a picture far past what's read, or a depth there isn't, is refused
+    expect png_mistake(100001, 1000, 0, 8, 0, 18 bytes) is "the PNG is 100001 by 1000, which is more than the 100000000 pixels images.folio reads"
+    expect png_mistake(4294967295, 4294967295, 0, 8, 0, 18 bytes) is "the PNG is 4294967295 by 4294967295, which is more than the 100000000 pixels images.folio reads"
+    expect png_mistake(5, 3, 0, 7, 0, 18 bytes) is "the PNG's depth 7 isn't one there is"
+    expect png_mistake(0, 3, 0, 8, 0, 18 bytes) is "an image's width is a whole number of 1 or more, not 0"
+    # a header for the biggest picture it reads, with no pixels behind it, is cut short, and nothing that big is made
+    expect png_mistake(10000, 10000, 0, 8, 0, 18 bytes) is "the PNG's pixels are cut short"
+end
+
+# the bytes of a PNG with this header, and these bytes deflated for its pixels
+to a_png with width, height, colours, depth, interlaced, data
+    set made to list of 137, 80, 78, 71, 13, 10, 26, 10
+    set header to empty list
+    put_four(header, width)
+    put_four(header, height)
+    for each b in list of depth, colours, 0, 0, interlaced
+        add b to header
+    end
+    put_chunk(made, "IHDR", header)
+    set packed to list of 120, 156 # zlib's two bytes before the DEFLATE
+    for each b in zip's deflate(data)
+        add b to packed
+    end
+    put_chunk(made, "IDAT", packed)
+    put_chunk(made, "IEND", empty list)
+    return made as bytes
+end
+
+to put_chunk with made, name, body
+    put_four(made, length of body)
+    for each b in name as bytes
+        add b to made
+    end
+    for each b in body
+        add b to made
+    end
+    put_four(made, 0) # its check, which images.folio doesn't look at
+end
+
+to put_four with made, n
+    for each shifted in list of 24, 16, 8, 0
+        add (shift n right by shifted) bit and 255 to made
+    end
+end
+
+to png_mistake with width, height, colours, depth, interlaced, data
+    set caught to nothing
+    try
+        images's image_from(a_png(width, height, colours, depth, interlaced, data))
+    if it fails with why
+        set caught to why
+    end
+    return caught
 end
 
 to mistake_of with which

@@ -7729,3 +7729,10 @@ a test that fails without it.
   redirect changed the host's name, and not for another port, nor from https to http (where it is sent in the
   clear), and `Cookie` and `Proxy-Authorization` never. All three go whenever the scheme, host or port is not the
   one that was asked. Same-origin redirects keep them.
+- **A PNG's pixels were unpacked with no limit.** images.folio gave `inflate` no `most`, and made the picture
+  its header named before it looked at the pixels, so a file of a few hundred kilobytes could stand for
+  gigabytes, or name a picture of 4 billion by 4 billion pixels. The header says how big the pixels are: each
+  row of each pass is its bytes (the width times the bits of a pixel, up to a whole byte) and a filter byte. That
+  is now `most`, and the picture is made after that many have come. A picture of more than 100 million pixels
+  (400 MB as red, green, blue and opacity) is refused, and so is a depth other than 1, 2, 4, 8 and 16. A PNG
+  that was made right is exactly that size, so what Pillow wrote reads as it did. JPEG is not changed here.
