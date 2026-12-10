@@ -7706,3 +7706,69 @@ do in half a second.
   without anywhere to draw; a training of 300 drawings learns and writes a model of the right sizes, and
   the model in the repository has the same lines. digits-learn.folio, on the new drawings, reads 91% of
   1,000 after its 10 rounds, where the old drawings were 99.4%: they are that much harder.
+
+## 193. A third security pass
+
+An audit of the libraries that talk to strangers or take what strangers type: http.folio, images.folio, email.folio,
+server.folio, oauth.folio and page.folio. Each finding is fixed with the smallest change, and, but for SECURITY.md,
+a test that fails without it.
+
+- **A space or a line end in an address, or a method, went into http.folio's request line.** `http_parts`
+  checked the scheme and the host's being there, and nothing else, so a URL from a program's input that had a
+  line end in its path ended the request line there and added a header, or a second request. The host and the path
+  (with its query) are now a mistake with a space or a control character (below 32, or 127) in them, and a method
+  that isn't letters is too. A redirect's Location goes through `http_parts` before the next request, so it is
+  held to the same.
+- **http.folio read as much as a server cared to send.** `receive_all` has no limit, and a gzip answer was inflated
+  with none, so a few hundred kilobytes of gzip stood for hundreds of megabytes, and the program ended with "a value
+  got too big to fit in memory", which `try` can't catch. http.folio now reads in pieces and fails once the answer
+  (headers and body) would be past `set_most_bytes`, 64 MB to begin with, as server.folio's own `set_most_bytes`
+  limits a request, and gunzips with that limit as well. zip.folio's `gunzip` takes `most` as `inflate` does
+  (§188); with many members, it is for all of them together.
+- **A redirect took a person's credentials to wherever it pointed.** http.folio dropped `Authorization` when a
+  redirect changed the host's name, and not for another port, nor from https to http (where it is sent in the
+  clear), and `Cookie` and `Proxy-Authorization` never. All three go whenever the scheme, host or port is not the
+  one that was asked. Same-origin redirects keep them.
+- **A PNG's pixels were unpacked with no limit.** images.folio gave `inflate` no `most`, and made the picture
+  its header named before it looked at the pixels, so a file of a few hundred kilobytes could stand for
+  gigabytes, or name a picture of 4 billion by 4 billion pixels. The header says how big the pixels are: each
+  row of each pass is its bytes (the width times the bits of a pixel, up to a whole byte) and a filter byte. That
+  is now `most`, and the picture is made after that many have come. A picture of more than 100 million pixels
+  (400 MB as red, green, blue and opacity) is refused, and so is a depth other than 1, 2, 4, 8 and 16. A PNG
+  that was made right is exactly that size, so what Pillow wrote reads as it did. JPEG is not changed here.
+- **A line end in an attachment's name or type added MIME headers.** `mail_check` looked at the addresses, subject
+  and headers, and not at attachments, whose name and type are written into the part's `Content-Type` and
+  `Content-Disposition` lines (a name is only put in percent-encoding if it isn't ASCII, or has a quote or a
+  backslash in it, so a line end went in as it was). `attach_bytes` refuses a line feed or a carriage return in
+  either, and so does `mail_check`, for attachments that were put in a message's list another way.
+- **A line end in a POP3 or IMAP command added a command.** `pop_open` sent `USER ` and `PASS ` with the user and the
+  password as they were, and IMAP's quoted text, `imap_search`'s criteria, `imap_get`'s UID and `imap_mark`'s flag
+  went in with no check; the quoting handled a backslash and a quote, and not a line end. The two places a
+  command is sent, `mail_pop_expect` and `mail_imap`, now refuse a \r or \n in it before sending anything. The
+  mistake doesn't say the command, which may hold a password.
+- **server.folio read a request a proxy in front of it could read another way.** Request smuggling is a proxy and a
+  server disagreeing about where one request ends and the next begins. server.folio took `Content-Length : 5` (a space before the colon, which RFC 9112 says to refuse,
+  and a proxy that ignores the line then thinks there is no body), took both Content-Length and Transfer-Encoding,
+  and read any Transfer-Encoding with `chunked` somewhere in it (as `xchunked`) as chunked. These are each a 400 now: a
+  header's name with a character RFC 9110 doesn't give a name (a space or tab among them), both Content-Length and
+  Transfer-Encoding, a Transfer-Encoding that isn't exactly `chunked` (in any case of letters, trimmed), and a
+  second Transfer-Encoding. A request as a client sends it is answered as it was.
+- **oauth.folio took any address for the sign-in and the tokens.** The sign-in address is handed to `rundll32
+  url.dll,FileProtocolHandler` or `xdg-open`, which open whatever it is (a file, or a program's own scheme), and a
+  token address on plain http sends the code, the client's secret and the tokens where anyone on the way can read
+  them. `provider` (and so `discover`, which makes one) now takes an `https://` address, or `http://` to
+  `localhost`, `127.0.0.1` or `[::1]`, where a program of one's own is signed in at (§113), and fails with
+  what it didn't take otherwise. The host is read as far as a `:`, `/`, `?` or `#`, and an `@` anywhere in it is
+  refused, so `http://localhost:80@example.com/` and `http://localhost.example.com/` aren't localhost. `discover` also
+  checks its issuer, whose document says where the rest goes. The sign-in address may be `""`, as it is for a
+  program that only asks for tokens of its own.
+- **A link could be a script.** page.folio escaped an address, so it could not break out of its attribute, and
+  took `javascript:` ones, which run in the page's own site when the link is followed (and `vbscript:`, `data:`,
+  which can show a page of the writer's own). `link`, `list_link`, `menu` and `picture` now refuse them, in any
+  case of letters, after the spaces and control characters a browser skips before the scheme, and with the tabs
+  and line ends it takes out of the middle of one (`java<tab>script:`). `picture` may still have `data:image/`,
+  which an `img` never runs. `start_form`'s action is as it was, though a form can have one of
+  these as its action too, and the page's own HTML (`html`) is the program's own markup.
+- **SECURITY.md was a release behind.** Its table of supported versions still called 1.11 the newest. 1.12.0 came
+  out on 2026-11-08, so 1.12 is the newest, 1.11 gets security fixes until 90 days after that (2027-02-06), as
+  VERSIONING.md says of the release before the newest, and 1.10 and older none.

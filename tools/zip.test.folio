@@ -83,6 +83,28 @@ to test_no_more_than_it_should
         set caught to why
     end
     expect caught is "the compressed data stands for more than the 10 bytes it should"
+    set zipped_file to zip's gzip(many)
+    expect length of zip's gunzip(zipped_file, 100000) is 100000
+    set caught to nothing
+    try
+        zip's gunzip(zipped_file, 1000)
+    if it fails with why
+        set caught to why
+    end
+    expect caught is "the compressed data stands for more than the 1000 bytes it should"
+    set twice to empty list
+    for each part in list of 1, 2
+        for each b in zipped_file
+            add b to twice
+        end
+    end
+    set caught to nothing
+    try
+        zip's gunzip(twice as bytes, 150000) # two members: the limit is for both together
+    if it fails with why
+        set caught to why
+    end
+    expect caught is "the compressed data stands for more than the 150000 bytes it should"
 end
 
 # what the call, by its number, fails with

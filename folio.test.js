@@ -1734,7 +1734,7 @@ test("text.folio, dates.folio, hash.folio, base64.folio, big.folio, xml.folio, z
       ["properties.test.folio", ["test_making", "test_the_same_seed_makes_the_same_values", "test_properties_that_hold",
         "test_the_simplest_value_that_shows_it", "test_a_mistake_counts_and_the_seed_says_how_to_see_it_again", "test_mistakes",
         "test_json_reads_what_folio_writes", "test_text_splits_and_joins_back"]],
-      ["images.test.folio", ["test_reading_png", "test_reading_jpeg", "test_round_trips", "test_editing", "test_mistakes"]],
+      ["images.test.folio", ["test_reading_png", "test_reading_jpeg", "test_round_trips", "test_editing", "test_a_png_is_no_bigger_than_it_says", "test_mistakes"]],
       ["crypto.test.folio", ["test_known_answers", "test_round_trips", "test_mistakes"]],
       ["charts.test.folio", ["test_axis_numbers", "test_svg", "test_png", "test_mistakes"]],
       ["xml.test.folio", ["test_elements", "test_finding", "test_around_the_element", "test_entities_and_cdata",
@@ -1747,7 +1747,7 @@ test("text.folio, dates.folio, hash.folio, base64.folio, big.folio, xml.folio, z
         "test_mistakes"]],
       ["xlsx.test.folio", ["test_column_names", "test_round_trips", "test_reading_what_excel_writes", "test_mistakes"]],
       ["page.test.folio", ["test_text_is_shown_as_it_is", "test_controls_are_named", "test_boxes_lists_and_tables", "test_style_and_html",
-        "test_a_sites_menus_links_and_forms", "test_mistakes"]]]) {
+        "test_a_sites_menus_links_and_forms", "test_an_address_that_runs_a_script_is_refused", "test_mistakes"]]]) {
       const results = testFolio(tool(file), { engine, files: found });
       assert.deepEqual(results.map((r) => [r.name, r.error?.message]), names.map((n) => [n, undefined]), `${file} on ${engine}`);
     }

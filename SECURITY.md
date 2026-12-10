@@ -27,9 +27,9 @@ doesn't answer, an advisory about it can go in the package index, so `folio audi
 
 | Version | Security fixes |
 |:--|:--|
-| 1.11, the newest | yes |
-| 1.10 | until 90 days after 1.11 came out (until 2027-02-02) |
-| 1.9 and older | no: update to 1.11, which runs every 1.x program |
+| 1.12, the newest | yes |
+| 1.11 | until 90 days after 1.12 came out (until 2027-02-06) |
+| 1.10 and older | no: update to 1.12, which runs every 1.x program |
 
 [VERSIONING.md](VERSIONING.md) has the rule behind this: the newest minor release gets every fix, the one
 before it security fixes for 90 days, and once 2.0 is out, the last 1.x gets them for a year.

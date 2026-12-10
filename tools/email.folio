@@ -107,6 +107,7 @@ end
 
 # bytes sent with a message as a file, with its name and its type, as "application/pdf"
 to attach_bytes with m, name, data, type
+    mail_check_attachment(name, type)
     set kept to attachments of m
     add (record with name name, data (data as bytes), type type) to kept
     set attachments of m to kept
@@ -182,6 +183,16 @@ to mail_check with m
         if "\n" is in words or mail_cr is in words
             fail with "a message's addresses, subject and headers can't have a line end in them"
         end
+    end
+    for each a in attachments of m
+        mail_check_attachment(name of a, type of a)
+    end
+end
+
+# no line end in an attachment's name or type, which would end its header there and start another (DESIGN §193)
+to mail_check_attachment with name, type
+    if "\n" is in name or mail_cr is in name or "\n" is in type or mail_cr is in type
+        fail with "an attachment's name and type can't have a line end in them"
     end
 end
 
@@ -1048,6 +1059,7 @@ end
 # a command (nothing for none), then the server's +OK: what came after it, or a mistake with what it said
 to mail_pop_expect with c, command
     if command is not nothing
+        mail_one_line(command)
         mail_net's send(c, command + mail_line_end)
     end
     set line to mail_net's receive_line(c)
@@ -1189,6 +1201,15 @@ to imap_close with box
     mail_net's close(link of box)
 end
 
+# a mistake if a command for a POP3 or IMAP server has a line end in it, which would end it there and start another
+# (DESIGN §193): a user, a password, a folder, a search, a UID or a flag from a program's input can't add one. It
+# doesn't say the command, which may be a password.
+to mail_one_line with command
+    if "\n" is in command or mail_cr is in command
+        fail with "a command for a mail server can't have a line end in it: not in a user, password, folder, search, UID or flag"
+    end
+end
+
 # text in IMAP's quotes, with \ and " as \\ and \"
 to mail_imap_quoted with words
     set slashes to join (split words by "\\") with "\\\\"
@@ -1198,6 +1219,7 @@ end
 
 # a command, with its own tag; what the server said before its OK, each a line and the bytes of any {n} in it
 to mail_imap with box, command
+    mail_one_line(command)
     set mail_made to mail_made + 1
     set tag to "m" + mail_made
     set c to link of box

@@ -94,10 +94,18 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>issuer</code></li><li><code>client_id</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to discover with issuer, client_id</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L57">oauth.folio line 57</a></p>
+          <p class="written">Written <code>to discover with issuer, client_id</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L61">oauth.folio line 61</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
-<span class="k">set</span> google <span class="k">to</span> oauth's discover(<span class="s">&quot;https://accounts.google.com&quot;</span>, <span class="s">&quot;my-client-id&quot;</span>)   <span class="c"># its endpoints, from OpenID Connect</span></code></pre></div>
+<span class="k">to</span> failure_of <span class="k">with</span> f
+    <span class="k">try</span>
+        f()
+    <span class="k">if</span> it <span class="k">fails</span> <span class="k">with</span> why
+        <span class="k">return</span> why
+    <span class="k">end</span>
+    <span class="k">return</span> <span class="k">nothing</span>
+<span class="k">end</span>
+<span class="k">say</span> failure_of(<span class="k">function</span> <span class="k">gives</span> oauth's discover(<span class="s">&quot;http://accounts.example.com&quot;</span>, <span class="s">&quot;c&quot;</span>))</code></pre><pre class="says"><code>oauth.folio takes only an https:// address for the issuer's address, or an http:// one to localhost, 127.0.0.1 or [::1]</code></pre></div>
         </section>
         <section class="fn" id="authorization_start">
           <h3><a href="#authorization_start"><code>oauth's authorization_start(given_provider, redirect_uri, scopes)</code></a></h3>
@@ -106,7 +114,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>given_provider</code></li><li><code>redirect_uri</code></li><li><code>scopes</code> <span class="optional">optional: empty list if it's left out</span></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to authorization_start with given_provider, redirect_uri, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L74">oauth.folio line 74</a></p>
+          <p class="written">Written <code>to authorization_start with given_provider, redirect_uri, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L122">oauth.folio line 122</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">set</span> google <span class="k">to</span> oauth's discover(<span class="s">&quot;https://accounts.google.com&quot;</span>, <span class="s">&quot;my-client-id&quot;</span>)   <span class="c"># its endpoints, from OpenID Connect</span>
@@ -119,7 +127,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>verifier</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to challenge_of with verifier</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L97">oauth.folio line 97</a></p>
+          <p class="written">Written <code>to challenge_of with verifier</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L145">oauth.folio line 145</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">say</span> oauth's challenge_of(<span class="s">&quot;dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&quot;</span>)</code></pre><pre class="says"><code>E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</code></pre></div>
@@ -131,7 +139,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>given_provider</code></li><li><code>code</code></li><li><code>redirect_uri</code></li><li><code>verifier</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to exchange_code with given_provider, code, redirect_uri, verifier</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L102">oauth.folio line 102</a></p>
+          <p class="written">Written <code>to exchange_code with given_provider, code, redirect_uri, verifier</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L150">oauth.folio line 150</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">set</span> google <span class="k">to</span> oauth's discover(<span class="s">&quot;https://accounts.google.com&quot;</span>, <span class="s">&quot;my-client-id&quot;</span>)   <span class="c"># its endpoints, from OpenID Connect</span>
@@ -147,7 +155,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>given_provider</code></li><li><code>scopes</code> <span class="optional">optional: empty list if it's left out</span></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to sign_in with given_provider, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L109">oauth.folio line 109</a></p>
+          <p class="written">Written <code>to sign_in with given_provider, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L157">oauth.folio line 157</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">set</span> google <span class="k">to</span> oauth's discover(<span class="s">&quot;https://accounts.google.com&quot;</span>, <span class="s">&quot;my-client-id&quot;</span>)   <span class="c"># its endpoints, from OpenID Connect</span>
@@ -160,7 +168,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>given_provider</code></li><li><code>scopes</code> <span class="optional">optional: empty list if it's left out</span></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to client_credentials with given_provider, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L200">oauth.folio line 200</a></p>
+          <p class="written">Written <code>to client_credentials with given_provider, scopes or empty list</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L248">oauth.folio line 248</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">to</span> failure_of <span class="k">with</span> f
@@ -181,7 +189,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>given_provider</code></li><li><code>tokens</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to refresh with given_provider, tokens</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L212">oauth.folio line 212</a></p>
+          <p class="written">Written <code>to refresh with given_provider, tokens</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L260">oauth.folio line 260</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">to</span> failure_of <span class="k">with</span> f
@@ -203,7 +211,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>tokens</code></li><li><code>margin</code> <span class="optional">optional: 60 if it's left out</span></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to expired with tokens, margin or 60</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L221">oauth.folio line 221</a></p>
+          <p class="written">Written <code>to expired with tokens, margin or 60</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/oauth.folio#L269">oauth.folio line 269</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;oauth.folio&quot;</span> <span class="k">as</span> oauth
 <span class="k">set</span> renewed <span class="k">to</span> oauth's oauth_read_tokens(<span class="n">200</span>, <span class="s">&quot;\{\&quot;access_token\&quot;:\&quot;at2\&quot;}&quot;</span>, <span class="n">5000</span>, <span class="s">&quot;rt1&quot;</span>)

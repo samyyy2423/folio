@@ -2981,7 +2981,7 @@ test("text.folio, dates.folio, hash.folio, base64.folio, toml.folio, options.fol
   const ran = spawnSync(exe, ["test", "text.test.folio", "dates.test.folio", "hash.test.folio", "big.test.folio", "xml.test.folio", "zip.test.folio", "math.test.folio",
     "base64.test.folio", "toml.test.folio", "options.test.folio", "collections.test.folio", "lists.test.folio", "stats.test.folio", "sync.test.folio", "fractions.test.folio", "sets.test.folio", "images.test.folio", "crypto.test.folio", "charts.test.folio"], { cwd: sub, encoding: "utf8", timeout: 300_000 });
   assert.deepEqual([ran.status, ran.stderr, ran.stdout.includes("✗")], [0, "", false], ran.stdout);
-  assert.equal(ran.stdout.split("\n").at(-2), "95 passed");
+  assert.equal(ran.stdout.split("\n").at(-2), "96 passed");
 });
 
 // memory.folio's own loop (DESIGN §160), on its own: each kind of number, each order, written into bytes past their
@@ -4858,7 +4858,7 @@ test("yaml.folio, jwt.folio, s3.folio, oauth.folio, redis.folio, postgres.folio,
   for (const name of readdirSync(new URL("./tools/", import.meta.url)).filter((f) => f.endsWith(".folio"))) writeFileSync(join(sub, name), readFileSync(new URL(`./tools/${name}`, import.meta.url)));
   const ran = spawnSync(exe, ["test", ...COMPANY_TESTS, "--allow-libraries"], { cwd: sub, encoding: "utf8", timeout: 300_000 });
   assert.deepEqual([ran.status, ran.stderr, ran.stdout.includes("✗")], [0, "", false], ran.stdout);
-  assert.equal(ran.stdout.split("\n").at(-2), "44 passed");
+  assert.equal(ran.stdout.split("\n").at(-2), "45 passed");
 });
 
 // A program of the company libraries' built with --allow-libraries, every file in tools/ there for it to use,
@@ -5857,6 +5857,170 @@ say "done"
 `, 0]);
 });
 
+// http.folio puts an address's host and path, and the method, on the request line, so a space or a line end in one
+// would end the line there and add a header or a second request (DESIGN §193): they're a mistake, and a redirect's
+// Location is held to the same
+test("tools/http.folio refuses a space or a line end in an address, and a method that isn't letters", { skip }, () => {
+  const port = 21000 + (process.pid % 2000);
+  const ran = libraryRun(`use "http.folio" as http
+use "server.folio" as web
+
+set port to ${port}
+set base to "http://127.0.0.1:" + port
+set cr to (list of 13) as bytes as text
+
+to answer with request
+    set p to path of request
+    if p is "/bad"
+        return record with status 302, body "", headers (dictionary where "location" is "/a b")
+    else if p is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return "fine"
+end
+
+set job to start web's serve(port, answer)
+wait 200 milliseconds
+say text of http's request("get", base + "/ok", nothing, empty dictionary)
+for each address in list of base + "/a b", base + "/a\\tb", base + "/a" + cr + "\\nX-Evil: 1", base + "/a\\nb",
+        base + "/a?q=1 2", "http://127.0.0.1 :" + port + "/", base + "/" + ((list of 127) as bytes as text), base + "/bad"
+    try
+        http's get(address)
+        say "asked " + address
+    if it fails with why
+        say why
+    end
+end
+for each method in list of "", "GE T", "GET" + cr + "\\nX-Evil: 1", "G3T", "GÉT"
+    try
+        http's request(method, base + "/ok", nothing, empty dictionary)
+        say "asked"
+    if it fails with why
+        say why
+    end
+end
+http's get(base + "/stop")
+wait for job
+say "done"
+`);
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`fine\n${[
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a??X-Evil: 1'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?q=1 2'",
+    `http.folio won't ask an address with a space or a line end in its host or path: 'http://127.0.0.1 :${port}/'`,
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/?'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a b'",
+    "a method is letters, as GET or PUT, not ''",
+    "a method is letters, as GET or PUT, not 'GE T'",
+    "a method is letters, as GET or PUT, not 'GET??X-Evil: 1'",
+    "a method is letters, as GET or PUT, not 'G3T'",
+    "a method is letters, as GET or PUT, not 'GÉT'",
+  ].join("\n").replaceAll("BASE", `http://127.0.0.1:${port}`)}\ndone\n`, `listening on http://127.0.0.1:${port}/\n`, 0]);
+});
+
+// http.folio reads an answer into memory, and a few hundred kilobytes of gzip can stand for hundreds of megabytes,
+// which ends a program that `try` can't catch: set_most_bytes says how much an answer, and its body unzipped, may
+// be, and going over is a mistake as the bytes come in (DESIGN §193)
+test("tools/http.folio fails with a mistake for an answer, or a gzipped body, bigger than set_most_bytes says", { skip }, () => {
+  const port = 21000 + (process.pid % 2000);
+  const ran = libraryRun(`use "http.folio" as http
+use "server.folio" as web
+use "zip.folio" as zip
+
+set port to ${port}
+set base to "http://127.0.0.1:" + port
+
+to answer with request
+    set p to path of request
+    if p is "/big"
+        return record with status 200, body 5000 bytes
+    else if p is "/gz"
+        return record with status 200, body zip's gzip(5000 bytes), headers (dictionary where "content-encoding" is "gzip")
+    else if p is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return "small"
+end
+
+set job to start web's serve(port, answer)
+wait 200 milliseconds
+http's set_most_bytes(2000)
+for each where in list of "/small", "/big", "/gz", "/small"
+    try
+        set r to http's get(base + where)
+        say where + " " + length of body of r
+    if it fails with why
+        say why
+    end
+end
+http's set_most_bytes(100000)
+for each where in list of "/big", "/gz"
+    set r to http's get(base + where)
+    say where + " " + length of body of r
+end
+http's get(base + "/stop")
+wait for job
+say "done"
+`);
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`/small 5\nthe server at http://127.0.0.1:${port}/big sent more than the 2000 bytes it may: set_most_bytes says how many\nthe compressed data stands for more than the 2000 bytes it should\n/small 5\n/big 5000\n/gz 5000\ndone\n`, `listening on http://127.0.0.1:${port}/\n`, 0]);
+});
+
+// A redirect to another scheme, host or port is not the origin Authorization, Cookie and Proxy-Authorization were
+// meant for (DESIGN §193): Authorization was dropped only for another host name, and Cookie never
+test("tools/http.folio keeps Authorization, Cookie and Proxy-Authorization to the origin they were for", { skip }, () => {
+  const port = 21000 + (process.pid % 2000);
+  const ran = libraryRun(`use "http.folio" as http
+use "server.folio" as web
+
+set port to ${port}
+set other to ${port + 1}
+set base to "http://127.0.0.1:" + port
+
+to seen with request, name
+    if name is in headers of request
+        return item name of headers of request
+    end
+    return "-"
+end
+
+to answer with request
+    set p to path of request
+    if p is "/echo"
+        return seen(request, "authorization") + " " + seen(request, "cookie") + " " + seen(request, "proxy-authorization") + " " + seen(request, "x-kept")
+    else if p is "/same"
+        return record with status 302, body "", headers (dictionary where "location" is "/echo")
+    else if p is "/port"
+        return record with status 302, body "", headers (dictionary where "location" is "http://127.0.0.1:" + other + "/echo")
+    else if p is "/host"
+        return record with status 302, body "", headers (dictionary where "location" is "http://localhost:" + port + "/echo")
+    else if p is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return "nothing"
+end
+
+set job to start web's serve(port, answer)
+set second to start web's serve(other, answer)
+wait 200 milliseconds
+set given to dictionary where "Authorization" is "Bearer t", "Cookie" is "id=1", "Proxy-Authorization" is "Basic p", "X-Kept" is "yes"
+for each where in list of "/echo", "/same", "/port", "/host"
+    say where + ": " + text of http's request("GET", base + where, nothing, given)
+end
+http's get(base + "/stop")
+wait for job
+wait for second
+say "done"
+`);
+  // the two servers say they're listening in either order
+  assert.deepEqual([ran.stdout, ran.stderr.split("\n").sort(), ran.status], ["/echo: Bearer t id=1 Basic p yes\n/same: Bearer t id=1 Basic p yes\n/port: - - - yes\n/host: - - - yes\ndone\n",
+    ["", `listening on http://127.0.0.1:${port}/`, `listening on http://127.0.0.1:${port + 1}/`], 0]);
+});
+
 // server.folio sends no answer with a line break in a header, which would end it there and start another header,
 // or another answer, perhaps of the client's making, nor a status that isn't a number from 100 to 999: it sends a
 // 500 instead (DESIGN §188)
@@ -5993,6 +6157,157 @@ end
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A file's name and type go into its MIME headers, so a line end in one would end the header and start another
+// (DESIGN §193): attach_bytes refuses it, and so does message_text for an attachment made another way
+test("tools/email.folio refuses a line end in an attachment's name or type", { skip }, () => {
+  const ran = libraryRun(String.raw`use "email.folio" as mail
+
+set cr to (list of 13) as bytes as text
+set m to mail's message("a@example.com", "b@example.com", "Hi", "text")
+for each pair in list of (list of "a\nX-Evil: 1.txt", "text/plain"), (list of "a.txt", "text/plain\nX-Evil: 1"),
+        (list of "a" + cr + ".txt", "text/plain"), (list of "a.txt", "text/plain" + cr + "\nX-Evil: 1")
+    try
+        mail's attach_bytes(m, item 1 of pair, "x", item 2 of pair)
+        say "attached"
+    if it fails with why
+        say why
+    end
+end
+say length of attachments of m
+set attachments of m to list of (record with name "a\nX-Evil: 1", data ("x" as bytes), type "text/plain"),
+    (record with name "a.txt", data ("x" as bytes), type "text/plain" + cr)
+try
+    mail's message_text(m)
+    say "written"
+if it fails with why
+    say why
+end
+set attachments of m to empty list
+mail's attach_bytes(m, "notes é.txt", "x", "text/plain")
+say length of attachments of m
+say "X-Evil" is in mail's message_text(m)
+`);
+  const said = "an attachment's name and type can't have a line end in them\n";
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`${said.repeat(4)}0\n${said}1\nno\n`, "", 0]);
+});
+
+// What goes into a POP3 or IMAP command (a user, a password, a folder, a search, a UID, a flag) ends the command
+// at a line end and starts another (DESIGN §193): none is sent. A server of the test's own hears what comes.
+test("tools/email.folio refuses a line end in anything that goes into an IMAP or POP3 command", { skip }, () => {
+  const ran = libraryRun(String.raw`use "email.folio" as mail
+use "sockets.folio" as net
+
+set crlf to (list of 13, 10) as bytes as text
+
+# a server that says yes to everything, and gives what it heard once the other end has closed
+to serve with listener, kind
+    set conn to net's accept(listener)
+    net's wait_at_most(conn, 3000) # so a program that goes wrong ends, and doesn't wait for ever
+    set heard to empty list
+    if kind is "imap"
+        net's send(conn, "* OK IMAP ready" + crlf)
+    else
+        net's send(conn, "+OK ready" + crlf)
+    end
+    repeat while yes
+        set line to net's receive_line(conn)
+        if line is nothing
+            return join heard with " | "
+        end
+        add line to heard
+        if kind is "imap"
+            set words to split line by " "
+            net's send(conn, item 1 of words + " OK done" + crlf)
+        else
+            net's send(conn, "+OK done" + crlf)
+        end
+    end
+end
+
+to refused with what
+    try
+        what()
+        return "no mistake"
+    if it fails with why
+        return why
+    end
+end
+
+set listener to net's listen(0)
+set s to mail's server("127.0.0.1", net's port_of(listener))
+set security of s to "none"
+set time_limit of s to 2000
+
+# POP3: the user, then the password
+mail's log_in(s, "sam" + crlf + "DELE 1", "secret")
+set job to start serve(listener, "pop")
+try
+    mail's pop_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret" + crlf + "DELE 1")
+set job to start serve(listener, "pop")
+try
+    mail's pop_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret")
+set job to start serve(listener, "pop")
+set box to mail's pop_open(s)
+mail's pop_close(box)
+say wait for job
+
+# IMAP: the password's quotes, then a folder, a search, a UID and a flag
+mail's log_in(s, "sam", "secret" + crlf + "m9 DELETE INBOX")
+set job to start serve(listener, "imap")
+try
+    mail's imap_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret")
+set job to start serve(listener, "imap")
+set box to mail's imap_open(s)
+set bad to crlf + "m9 DELETE INBOX"
+for each step in list of 1, 2, 3, 4
+    try
+        if step is 1
+            mail's imap_select(box, "INBOX" + bad)
+        else if step is 2
+            mail's imap_search(box, "ALL" + bad)
+        else if step is 3
+            mail's imap_get(box, "1" + bad)
+        else
+            mail's imap_mark(box, "1", "\Seen)" + bad)
+        end
+        say "no mistake"
+    if it fails with why
+        say why
+    end
+end
+say mail's imap_search(box, "FROM \"sam\"")
+mail's imap_close(box)
+say wait for job
+`);
+  const said = "a command for a mail server can't have a line end in it: not in a user, password, folder, search, UID or flag";
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [[
+    said, "", // a user: nothing was sent
+    said, "USER sam", // a password: the user was, and no more
+    "USER sam | PASS secret | QUIT", // as it should be
+    said, "", // an IMAP password
+    said, said, said, said, // a folder, a search, a UID and a flag
+    "[]", `m1 LOGIN "sam" "secret" | m2 UID SEARCH FROM "sam" | m3 LOGOUT`, "",
+  ].join("\n"), "", 0]);
 });
 
 // tools/email.folio reading mail: a message it made, read back, with its encoded words, a name in quotes, HTML and
@@ -6908,6 +7223,58 @@ say "stopped"`, { target, name: "site.folio", allow: ["--allow-libraries"], file
 
     assert.deepEqual(brief(await exchange(port, [get("/stop")])), ["HTTP/1.1 200 OK keep-alive bye"]);
     assert.deepEqual([await ended, out, err], [0, "stopped\n", `listening on http://127.0.0.1:${port}/\n`]);
+  } finally {
+    running?.kill(); // once it has stopped, nothing; if a check failed, it's still serving
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A request that a proxy reads one way and server.folio another can hide a second request from the proxy
+// (DESIGN §193): a header's name with a space or a tab before its colon, a Content-Length with a Transfer-Encoding,
+// and a Transfer-Encoding that isn't just `chunked`, are 400s; the same requests made right are answered
+test("tools/server.folio answers 400 to a request it could read differently from a proxy", { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "folio-server-"));
+  const port = 22000 + (process.pid % 2000);
+  let running;
+  try {
+    const exe = executable(dir, "site");
+    writeFileSync(exe, machine(`use "server.folio" as web
+to answer with request
+    if path of request is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return method of request + " [" + body of request + "] " + length of body_bytes of request
+end
+web's serve(${port}, answer)`, { target, name: "site.folio", allow: ["--allow-libraries"], files: { "server.folio": here("tools/server.folio") } }));
+    if (target === "linux") chmodSync(exe, 0o755);
+    running = spawn(exe, [], { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    running.stderr.on("data", (d) => (err += d));
+    const ended = new Promise((resolve) => running.on("exit", resolve));
+    for (let waited = 0; !err.includes("listening") && waited < 10000; waited += 20) await new Promise((r) => setTimeout(r, 20));
+    const asked = async (head, body = "") => {
+      const got = answers((await exchange(port, [`POST /x HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${head}\r\n${body}`])).said);
+      return got.map((a) => `${a.status} ${a.body}`);
+    };
+    const bad = ["HTTP/1.1 400 Bad Request The request can't be read"];
+    // names: one with a space or a tab before the colon, one with a character no name has, and one with a lot of the odd ones
+    for (const head of ["Content-Length : 5\r\n", "Content-Length\t: 5\r\n", "X Thing: 1\r\n", "X(Thing: 1\r\n", " Folded: 1\r\n", "X-Ünï: 1\r\n"]) {
+      assert.deepEqual(await asked(head, "hello"), bad, JSON.stringify(head));
+    }
+    assert.deepEqual(await asked("X-Thing_1.a+b~c!#$%&'*^`|: 1\r\nContent-Length: 5\r\n", "hello"), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    // both ways to say how long the body is, and any way to send it but chunked, alone
+    const chunks = "5\r\nhello\r\n0\r\n\r\n";
+    assert.deepEqual(await asked("Content-Length: 5\r\nTransfer-Encoding: chunked\r\n", chunks), bad);
+    assert.deepEqual(await asked("Transfer-Encoding: chunked\r\nContent-Length: 5\r\n", chunks), bad);
+    for (const value of ["xchunked", "chunked, gzip", "gzip, chunked", "identity", "chunked2", ""]) {
+      assert.deepEqual(await asked(`Transfer-Encoding: ${value}\r\n`, chunks), bad, value);
+    }
+    assert.deepEqual(await asked("Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n", chunks), bad);
+    assert.deepEqual(await asked("Transfer-Encoding:   ChUnKeD \t\r\n", chunks), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    assert.deepEqual(await asked("transfer-encoding: chunked\r\n", chunks), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    assert.deepEqual((await exchange(port, ["GET /stop HTTP/1.1\r\nHost: x\r\n\r\n"])).said.includes("bye"), true);
+    assert.equal(await ended, 0);
   } finally {
     running?.kill(); // once it has stopped, nothing; if a check failed, it's still serving
     rmSync(dir, { recursive: true, force: true });

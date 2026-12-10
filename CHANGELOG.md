@@ -6,6 +6,38 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
 
 ## Not released yet
 
+- **Security: no line ends in http.folio's request line.** A URL whose host or path has a space or a control
+  character in it, and a method that isn't letters, are a mistake (`fail with`), where a line end in one could
+  add a header or a second request. A redirect's Location is held to the same (DESIGN §193).
+- **Security: http.folio's answers have a limit.** A server that sends more than 64 MB, or a small gzip that stands for
+  more, is a mistake (`fail with`) as soon as it does, where a gzip of 300 KB that stood for 300 MB ended the
+  program with an out-of-memory that `try` can't catch. `set_most_bytes(n)` changes the limit, and zip.folio's
+  `gunzip(data, most)` takes one, as `inflate` does (DESIGN §193).
+- **Security: a redirect keeps your credentials at home.** http.folio dropped Authorization only when a redirect
+  changed the host's name, and never Cookie: it also drops Cookie and Proxy-Authorization, and whenever the
+  scheme, host or port changes, so https to http, or to another port, no longer carries them (DESIGN §193).
+- **Security: a PNG is no more bytes than its header says.** images.folio unpacked a PNG's pixels with no limit, so
+  a small file could take all of memory. It now works out from the header how many bytes they must be, and
+  unpacks no more, makes the picture only once that many have come, and refuses a picture of more than 100
+  million pixels, or a depth there isn't (DESIGN §193).
+- **Security: no line ends in an attachment's name or type.** email.folio's `attach_bytes` and `message_text` refuse
+  one, which could end the attachment's MIME header there and add another (DESIGN §193).
+- **Security: no line ends in a POP3 or IMAP command.** email.folio refuses a line end in a user, password, folder,
+  search, UID or flag, any of which a program may take from its input, and which could add a command of its own
+  (DESIGN §193).
+- **Security: server.folio answers 400 to requests a proxy could read another way.** A header's name with a space or a
+  tab before its colon (`Content-Length : 5`) or a character a name can't have, a Content-Length together with a
+  Transfer-Encoding, and a Transfer-Encoding that isn't exactly `chunked` (as `xchunked` was) are refused, where a
+  proxy in front could take such a request as one, and server.folio as two (DESIGN §193).
+- **Security: oauth.folio takes only https addresses.** `provider` and `discover` refuse a sign-in address, a token
+  address (and an issuer's) that isn't `https://`, or `http://` to localhost, 127.0.0.1 or [::1], where the sign-in
+  address went to the system to open as it was, and a token address on plain http sent the code and the secret in
+  the clear. A provider with no sign-in address (`""`), for a program's own tokens, still works (DESIGN §193).
+- **Security: page.folio's links don't run scripts.** `link`, `list_link`, `menu` and `picture` refuse an address that
+  starts with `javascript:`, `vbscript:` or `data:` (a picture's `data:image/` is still allowed), whatever its
+  letters' case, and after any spaces or control characters, which a browser skips (DESIGN §193).
+- **SECURITY.md names 1.12 as the newest.** It said 1.11, so 1.11 is covered until 2027-02-06, 90 days after 1.12.0, and
+  1.10 and older aren't (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

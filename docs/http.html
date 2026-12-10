@@ -46,9 +46,9 @@
 
   <div class="layout wrap">
     <nav class="toc" aria-label="http.folio's functions">
-      <h2>14 functions</h2>
+      <h2>15 functions</h2>
       <input type="search" id="filter" placeholder="Filter" aria-label="Filter the functions">
-      <ol id="toc"><li><a href="#wait_at_most">wait_at_most</a></li><li><a href="#trust">trust</a></li><li><a href="#head">head</a></li><li><a href="#get">get</a></li><li><a href="#post">post</a></li><li><a href="#put">put</a></li><li><a href="#patch">patch</a></li><li><a href="#delete">delete</a></li><li><a href="#get_json">get_json</a></li><li><a href="#check">check</a></li><li><a href="#request">request</a></li><li><a href="#encoded">encoded</a></li><li><a href="#decoded">decoded</a></li><li><a href="#form_of">form_of</a></li></ol>
+      <ol id="toc"><li><a href="#wait_at_most">wait_at_most</a></li><li><a href="#set_most_bytes">set_most_bytes</a></li><li><a href="#trust">trust</a></li><li><a href="#head">head</a></li><li><a href="#get">get</a></li><li><a href="#post">post</a></li><li><a href="#put">put</a></li><li><a href="#patch">patch</a></li><li><a href="#delete">delete</a></li><li><a href="#get_json">get_json</a></li><li><a href="#check">check</a></li><li><a href="#request">request</a></li><li><a href="#encoded">encoded</a></li><li><a href="#decoded">decoded</a></li><li><a href="#form_of">form_of</a></li></ol>
       <p class="more"><a href="./">Every library</a> · <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio">The source</a></p>
     </nav>
     <main>
@@ -70,8 +70,9 @@ http's check(r)                      <span class="c"># a mistake if the server s
 <span class="k">set</span> r <span class="k">to</span> http's head(<span class="s">&quot;https://example.com/big.zip&quot;</span>)      <span class="c"># the headers alone</span>
 <span class="k">say</span> http's encoded(<span class="s">&quot;a b&amp;c&quot;</span>) <span class="s">&quot; &quot;</span> http's decoded(<span class="s">&quot;a%20b%26c&quot;</span>)   <span class="c"># a%20b%26c a b&amp;c</span>
 http's wait_at_most(<span class="n">5000</span>)                <span class="c"># 5 seconds for an answer</span>
+http's set_most_bytes(<span class="n">1000000</span>)           <span class="c"># an answer of a million bytes at most, and as many unzipped</span>
 http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span class="c"># a company's own certificates too</span></code></pre></div>
-          <p>head, get, post, put, patch and delete are request with that method. A request fails only when it can't be made or answered: an answer of 404 or 500 is a response like any other. Redirects (301, 302, 303, 307, 308) are followed, up to 10, as browsers do: after a 303, or a 301 or 302 to a POST, as a GET with no body; Authorization isn't sent on to another host. <a href="#wait_at_most">wait_at_most</a>(ms) is how long an answer may take (30000); <a href="#trust">trust</a>(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does.</p>
+          <p>head, get, post, put, patch and delete are request with that method. A request fails only when it can't be made or answered: an answer of 404 or 500 is a response like any other. Redirects (301, 302, 303, 307, 308) are followed, up to 10, as browsers do: after a 303, or a 301 or 302 to a POST, as a GET with no body; Authorization, Cookie and Proxy-Authorization aren't sent on to another scheme, host or port. A space or a control character in an address's host or path, or a method that isn't letters, is a mistake. <a href="#wait_at_most">wait_at_most</a>(ms) is how long an answer may take (30000); <a href="#trust">trust</a>(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does. <a href="#set_most_bytes">set_most_bytes</a>(n) is the most an answer may be, and the most its body may be once unzipped (67108864, 64 MB): a server that sends more, or a small gzip that stands for more, is a mistake as soon as it does, not when memory's gone.</p>
       </section>
       <section class="fns">
         <h2>Functions</h2>
@@ -82,10 +83,22 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>milliseconds</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to wait_at_most with milliseconds</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L36">http.folio line 36</a></p>
+          <p class="written">Written <code>to wait_at_most with milliseconds</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L42">http.folio line 42</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 http's wait_at_most(<span class="n">5000</span>)                <span class="c"># 5 seconds for an answer</span></code></pre></div>
+        </section>
+        <section class="fn" id="set_most_bytes">
+          <h3><a href="#set_most_bytes"><code>http's set_most_bytes(how_many)</code></a></h3>
+          <p>the most bytes an answer may be, headers and body together, and its body unzipped, from now on (67108864 to begin with): more is a mistake, caught as it comes in</p>
+          <div class="facts">
+            <div><h4>Inputs</h4><ul class="inputs"><li><code>how_many</code></li></ul></div>
+            
+          </div>
+          <p class="written">Written <code>to set_most_bytes with how_many</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L48">http.folio line 48</a></p>
+          <h4>Example</h4>
+          <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
+http's set_most_bytes(<span class="n">1000000</span>)           <span class="c"># an answer of a million bytes at most, and as many unzipped</span></code></pre></div>
         </section>
         <section class="fn" id="trust">
           <h3><a href="#trust"><code>http's trust(file)</code></a></h3>
@@ -94,7 +107,7 @@ http's wait_at_most(<span class="n">5000</span>)                <span class="c">
             <div><h4>Inputs</h4><ul class="inputs"><li><code>file</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to trust with file</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L42">http.folio line 42</a></p>
+          <p class="written">Written <code>to trust with file</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L54">http.folio line 54</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span class="c"># a company's own certificates too</span></code></pre></div>
@@ -106,7 +119,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to head with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L47">http.folio line 47</a></p>
+          <p class="written">Written <code>to head with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L59">http.folio line 59</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's delete(<span class="s">&quot;https://example.com/api/1&quot;</span>)
@@ -119,7 +132,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to get with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L52">http.folio line 52</a></p>
+          <p class="written">Written <code>to get with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L64">http.folio line 64</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's get(<span class="s">&quot;https://example.com/&quot;</span>)</code></pre></div>
@@ -131,7 +144,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li><li><code>body</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to post with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L57">http.folio line 57</a></p>
+          <p class="written">Written <code>to post with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L69">http.folio line 69</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's get(<span class="s">&quot;https://example.com/&quot;</span>)
@@ -144,7 +157,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li><li><code>body</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to put with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L62">http.folio line 62</a></p>
+          <p class="written">Written <code>to put with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L74">http.folio line 74</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's post(<span class="s">&quot;https://example.com/form&quot;</span>, http's form_of(<span class="k">dictionary</span> <span class="k">where</span> <span class="s">&quot;q&quot;</span> <span class="k">is</span> <span class="s">&quot;folio&quot;</span>))
@@ -157,7 +170,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li><li><code>body</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to patch with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L67">http.folio line 67</a></p>
+          <p class="written">Written <code>to patch with url, body</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L79">http.folio line 79</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 http's patch(url, body)</code></pre></div>
@@ -169,7 +182,7 @@ http's patch(url, body)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to delete with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L72">http.folio line 72</a></p>
+          <p class="written">Written <code>to delete with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L84">http.folio line 84</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's put(<span class="s">&quot;https://example.com/api/1&quot;</span>, <span class="k">record</span> <span class="k">with</span> name <span class="s">&quot;Sam&quot;</span>)   <span class="c"># and patch the same way</span>
@@ -182,7 +195,7 @@ http's patch(url, body)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>url</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to get_json with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L77">http.folio line 77</a></p>
+          <p class="written">Written <code>to get_json with url</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L89">http.folio line 89</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">say</span> http's get_json(<span class="s">&quot;https://example.com/data.json&quot;</span>)   <span class="c"># what its JSON says</span></code></pre></div>
@@ -194,7 +207,7 @@ http's patch(url, body)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>response</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to check with response</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L84">http.folio line 84</a></p>
+          <p class="written">Written <code>to check with response</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L96">http.folio line 96</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's post(<span class="s">&quot;https://example.com/form&quot;</span>, http's form_of(<span class="k">dictionary</span> <span class="k">where</span> <span class="s">&quot;q&quot;</span> <span class="k">is</span> <span class="s">&quot;folio&quot;</span>))
@@ -207,7 +220,7 @@ http's check(r)                      <span class="c"># a mistake if the server s
             <div><h4>Inputs</h4><ul class="inputs"><li><code>method</code></li><li><code>url</code></li><li><code>body</code></li><li><code>headers</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to request with method, url, body, headers</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L93">http.folio line 93</a></p>
+          <p class="written">Written <code>to request with method, url, body, headers</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L105">http.folio line 105</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's get(<span class="s">&quot;https://example.com/&quot;</span>)
@@ -224,6 +237,7 @@ http's check(r)                      <span class="c"># a mistake if the server s
 <span class="k">set</span> r <span class="k">to</span> http's head(<span class="s">&quot;https://example.com/big.zip&quot;</span>)      <span class="c"># the headers alone</span>
 <span class="k">say</span> http's encoded(<span class="s">&quot;a b&amp;c&quot;</span>) <span class="s">&quot; &quot;</span> http's decoded(<span class="s">&quot;a%20b%26c&quot;</span>)   <span class="c"># a%20b%26c a b&amp;c</span>
 http's wait_at_most(<span class="n">5000</span>)                <span class="c"># 5 seconds for an answer</span>
+http's set_most_bytes(<span class="n">1000000</span>)           <span class="c"># an answer of a million bytes at most, and as many unzipped</span>
 http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span class="c"># a company's own certificates too</span></code></pre></div>
         </section>
         <section class="fn" id="encoded">
@@ -233,7 +247,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>words</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to encoded with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L420">http.folio line 420</a></p>
+          <p class="written">Written <code>to encoded with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L458">http.folio line 458</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">say</span> http's encoded(<span class="s">&quot;a b&amp;c&quot;</span>) <span class="s">&quot; &quot;</span> http's decoded(<span class="s">&quot;a%20b%26c&quot;</span>)   <span class="c"># a%20b%26c a b&amp;c</span></code></pre><pre class="says"><code>a%20b%26c a b&amp;c</code></pre></div>
@@ -245,7 +259,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>words</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to decoded with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L434">http.folio line 434</a></p>
+          <p class="written">Written <code>to decoded with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L472">http.folio line 472</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">say</span> http's encoded(<span class="s">&quot;a b&amp;c&quot;</span>) <span class="s">&quot; &quot;</span> http's decoded(<span class="s">&quot;a%20b%26c&quot;</span>)   <span class="c"># a%20b%26c a b&amp;c</span></code></pre><pre class="says"><code>a%20b%26c a b&amp;c</code></pre></div>
@@ -257,7 +271,7 @@ http's trust(<span class="s">&quot;company-ca.pem&quot;</span>)           <span 
             <div><h4>Inputs</h4><ul class="inputs"><li><code>fields</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to form_of with fields</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L461">http.folio line 461</a></p>
+          <p class="written">Written <code>to form_of with fields</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/http.folio#L499">http.folio line 499</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;http.folio&quot;</span> <span class="k">as</span> http
 <span class="k">set</span> r <span class="k">to</span> http's get(<span class="s">&quot;https://example.com/&quot;</span>)

@@ -116,13 +116,13 @@
 <span class="k">say</span> zip's gzip(<span class="n">70000</span> <span class="k">bytes</span>)</code></pre><pre class="says"><code>(102 bytes: 31, 139, 8, 0, 0, 0, 0, 0, 0, 255, 237, 193, 49, 1, 0, 0, 0, 194, 32, 251, 167, 182, 196, 78, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 238, 220, 200, 169, 166, 112, 17, 1, 0)</code></pre></div>
         </section>
         <section class="fn" id="gunzip">
-          <h3><a href="#gunzip"><code>zip's gunzip(data)</code></a></h3>
-          <p>every member of a gzip file, one after the other, as one</p>
+          <h3><a href="#gunzip"><code>zip's gunzip(data, most)</code></a></h3>
+          <p>every member of a gzip file, one after the other, as one: no more than <code>most</code> bytes in all, if it's given, or a mistake as soon as there'd be more (DESIGN §193), as inflate has it</p>
           <div class="facts">
-            <div><h4>Inputs</h4><ul class="inputs"><li><code>data</code></li></ul></div>
+            <div><h4>Inputs</h4><ul class="inputs"><li><code>data</code></li><li><code>most</code> <span class="optional">optional: nothing if it's left out</span></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to gunzip with data</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L829">zip.folio line 829</a></p>
+          <p class="written">Written <code>to gunzip with data, most or nothing</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L830">zip.folio line 830</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;zip.folio&quot;</span> <span class="k">as</span> zip
 <span class="k">set</span> hello <span class="k">to</span> <span class="k">list</span> <span class="k">of</span> <span class="n">31</span>, <span class="n">139</span>, <span class="n">8</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">2</span>, <span class="n">10</span>, <span class="n">203</span>, <span class="n">72</span>, <span class="n">205</span>, <span class="n">201</span>, <span class="n">201</span>, <span class="n">231</span>, <span class="n">2</span>, <span class="n">0</span>, <span class="n">32</span>, <span class="n">48</span>, <span class="n">58</span>, <span class="n">54</span>, <span class="n">6</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>
@@ -136,7 +136,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>names</code></li><li><code>contents</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to zipped with names, contents</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L876">zip.folio line 876</a></p>
+          <p class="written">Written <code>to zipped with names, contents</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L877">zip.folio line 877</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;zip.folio&quot;</span> <span class="k">as</span> zip
 <span class="k">say</span> zip's unzipped(zip's zipped(<span class="k">empty</span> <span class="k">list</span>, <span class="k">empty</span> <span class="k">list</span>))</code></pre><pre class="says"><code>(empty dictionary)</code></pre></div>
@@ -148,7 +148,7 @@
             <div><h4>Inputs</h4><ul class="inputs"><li><code>data</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to unzipped with data</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L947">zip.folio line 947</a></p>
+          <p class="written">Written <code>to unzipped with data</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/zip.folio#L948">zip.folio line 948</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;zip.folio&quot;</span> <span class="k">as</span> zip
 <span class="k">say</span> zip's unzipped(zip's zipped(<span class="k">empty</span> <span class="k">list</span>, <span class="k">empty</span> <span class="k">list</span>))</code></pre><pre class="says"><code>(empty dictionary)</code></pre></div>

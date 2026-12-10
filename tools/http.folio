@@ -17,24 +17,36 @@
 #   set r to http's head("https://example.com/big.zip")      # the headers alone
 #   say http's encoded("a b&c") " " http's decoded("a%20b%26c")   # a%20b%26c a b&c
 #   http's wait_at_most(5000)                # 5 seconds for an answer
+#   http's set_most_bytes(1000000)           # an answer of a million bytes at most, and as many unzipped
 #   http's trust("company-ca.pem")           # a company's own certificates too
 #
 # head, get, post, put, patch and delete are request with that method. A request fails only when it can't be
 # made or answered: an answer of 404 or 500 is a response like any other. Redirects (301, 302, 303, 307,
 # 308) are followed, up to 10, as browsers do: after a 303, or a 301 or 302 to a POST, as a GET with no body;
-# Authorization isn't sent on to another host. wait_at_most(ms) is how long an answer may take (30000);
+# Authorization, Cookie and Proxy-Authorization aren't sent on to another scheme, host or port. A space or a
+# control character in an address's host or path, or a method that isn't letters, is a mistake. wait_at_most(ms)
+# is how long an answer may take (30000);
 # trust(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does.
+# set_most_bytes(n) is the most an answer may be, and the most its body may be once unzipped (67108864, 64 MB): a
+# server that sends more, or a small gzip that stands for more, is a mistake as soon as it does, not when memory's gone.
 
 use "sockets.folio" as http_net
 use "zip.folio" as http_zip
 
 set http_time_limit to 30000
+set http_most to 67108864
 set http_line_end to (list of 13, 10) as bytes as text
 set http_hex to "0123456789ABCDEF"
 
 # how long an answer may take, in milliseconds, from now on (30000 to begin with)
 to wait_at_most with milliseconds
     set http_time_limit to milliseconds
+end
+
+# the most bytes an answer may be, headers and body together, and its body unzipped, from now on (67108864 to begin
+# with): more is a mistake, caught as it comes in
+to set_most_bytes with how_many
+    set http_most to how_many
 end
 
 # a PEM file's certificates trusted for HTTPS, besides the system's own: a company's own certificate
@@ -92,6 +104,9 @@ end
 # url (where it ended, after redirects)
 to request with method, url, body, headers
     set verb to uppercase of method
+    if not http_is_method(verb)
+        fail with "a method is letters, as GET or PUT, not '" + http_shown(method) + "'"
+    end
     set at to url
     set sending to body
     set own to empty dictionary
@@ -125,10 +140,12 @@ to request with method, url, body, headers
             end
             set own to cleared
         end
-        if host of http_parts(next) is not host of http_parts(at) and "authorization" is in own
-            set kept to empty dictionary
+        set from_parts to http_parts(at)
+        set to_parts to http_parts(next)
+        if host of to_parts is not host of from_parts or port of to_parts is not port of from_parts or scheme of to_parts is not scheme of from_parts
+            set kept to empty dictionary # what proves who one is stays with the origin it was meant for
             for each name in own
-                if name is not "authorization"
+                if name is not "authorization" and name is not "cookie" and name is not "proxy-authorization"
                     set item name of kept to item name of own
                 end
             end
@@ -196,13 +213,31 @@ to http_once with verb, url, body, own
         if data is not nothing
             http_net's send(c, data)
         end
-        set answer to http_net's receive_all(c)
+        set answer to http_receive(c, url)
         http_net's close(c)
     if it fails with why
         http_net's close(c)
         fail with why
     end
     return http_answer(answer, verb, url)
+end
+
+# everything the server sends, until it closes the connection: no more than http_most bytes, or a mistake as soon as
+# there'd be more
+to http_receive with c, url
+    set made to empty list
+    repeat while yes
+        set piece to http_net's receive(c, 65536)
+        if length of piece is 0
+            return made as bytes
+        end
+        if length of made + length of piece is greater than http_most
+            fail with "the server at " + url + " sent more than the " + http_most + " bytes it may: set_most_bytes says how many"
+        end
+        for each b in piece
+            add b to made
+        end
+    end
 end
 
 # the bytes the server sent, as a response
@@ -254,7 +289,7 @@ to http_answer with b, verb, url
         end
     end
     if "content-encoding" is in headers and lowercase of item "content-encoding" of headers is "gzip" and length of body is greater than 0
-        set body to http_zip's gunzip(body)
+        set body to http_zip's gunzip(body, http_most)
     end
     return record with status code, reason reason, headers headers, body (body as bytes), text (body as text), url url
 end
@@ -387,6 +422,9 @@ to http_parts with url
     if host is ""
         fail with "'" + url + "' has no host"
     end
+    if http_has_blank(host) or http_has_blank(path) # one would end the request line there, or start a line of its own
+        fail with "http.folio won't ask an address with a space or a line end in its host or path: '" + http_shown(url) + "'"
+    end
     return record with scheme scheme, host lowercase of host, port port, default default, path path
 end
 
@@ -490,6 +528,42 @@ to http_is_text with value
     if it fails
         return no
     end
+end
+
+# whether there's a space or a control character (below 32, or 127) in these words
+to http_has_blank with words
+    for each b in words as bytes
+        if b is less than 33 or b is 127
+            return yes
+        end
+    end
+    return no
+end
+
+# whether this is a method: letters, and at least one
+to http_is_method with words
+    if words is ""
+        return no
+    end
+    for each b in words as bytes
+        if not ((b is at least 65 and b is at most 90) or (b is at least 97 and b is at most 122))
+            return no
+        end
+    end
+    return yes
+end
+
+# words to put in a message: a control character as a ? so it can't move a log's lines
+to http_shown with words
+    set made to empty list
+    for each b in words as bytes
+        if b is less than 32 or b is 127
+            add 63 to made
+        else
+            add b to made
+        end
+    end
+    return made as bytes as text
 end
 
 to http_starts with words, start
