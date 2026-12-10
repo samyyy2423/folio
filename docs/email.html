@@ -163,7 +163,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>m</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to message_text with m</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L129">email.folio line 129</a></p>
+          <p class="written">Written <code>to message_text with m</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L130">email.folio line 130</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> m <span class="k">to</span> mail's message(<span class="s">&quot;Sam &lt;me@example.com&gt;&quot;</span>, <span class="s">&quot;you@example.com&quot;</span>, <span class="s">&quot;Hello&quot;</span>, <span class="s">&quot;Hi there,\nall well?&quot;</span>)
@@ -176,7 +176,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>data</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to base64_of with data</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L430">email.folio line 430</a></p>
+          <p class="written">Written <code>to base64_of with data</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L441">email.folio line 441</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">say</span> mail's base64_of(<span class="s">&quot;hi&quot;</span>) <span class="s">&quot; &quot;</span> mail's bytes_of_base64(<span class="s">&quot;aGk=&quot;</span>) <span class="k">as</span> text   <span class="c"># aGk= hi</span></code></pre><pre class="says"><code>aGk= hi</code></pre></div>
@@ -188,7 +188,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>words</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to bytes_of_base64 with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L435">email.folio line 435</a></p>
+          <p class="written">Written <code>to bytes_of_base64 with words</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L446">email.folio line 446</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">say</span> mail's base64_of(<span class="s">&quot;hi&quot;</span>) <span class="s">&quot; &quot;</span> mail's bytes_of_base64(<span class="s">&quot;aGk=&quot;</span>) <span class="k">as</span> text   <span class="c"># aGk= hi</span></code></pre><pre class="says"><code>aGk= hi</code></pre></div>
@@ -200,7 +200,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>server</code></li><li><code>m</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to send with server, m</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L443">email.folio line 443</a></p>
+          <p class="written">Written <code>to send with server, m</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L454">email.folio line 454</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -214,7 +214,7 @@ mail's <span class="k">send</span>(server, m)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>raw</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to read_message with raw</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L585">email.folio line 585</a></p>
+          <p class="written">Written <code>to read_message with raw</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L596">email.folio line 596</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">say</span> subject <span class="k">of</span> mail's read_message(text)             <span class="c"># Hello</span></code></pre></div>
@@ -226,7 +226,7 @@ mail's <span class="k">send</span>(server, m)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>server</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to pop_open with server</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L987">email.folio line 987</a></p>
+          <p class="written">Written <code>to pop_open with server</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L998">email.folio line 998</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -240,7 +240,7 @@ mail's <span class="k">send</span>(server, m)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to pop_count with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1008">email.folio line 1008</a></p>
+          <p class="written">Written <code>to pop_count with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1019">email.folio line 1019</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -284,7 +284,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>n</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to pop_get with box, n</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1014">email.folio line 1014</a></p>
+          <p class="written">Written <code>to pop_get with box, n</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1025">email.folio line 1025</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -328,7 +328,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>n</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to pop_delete with box, n</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1034">email.folio line 1034</a></p>
+          <p class="written">Written <code>to pop_delete with box, n</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1045">email.folio line 1045</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -372,7 +372,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to pop_close with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1039">email.folio line 1039</a></p>
+          <p class="written">Written <code>to pop_close with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1050">email.folio line 1050</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -387,7 +387,7 @@ mail's pop_close(pop_box)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>server</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_open with server</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1094">email.folio line 1094</a></p>
+          <p class="written">Written <code>to imap_open with server</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1106">email.folio line 1106</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -401,7 +401,7 @@ mail's pop_close(pop_box)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_folders with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1118">email.folio line 1118</a></p>
+          <p class="written">Written <code>to imap_folders with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1130">email.folio line 1130</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -416,7 +416,7 @@ mail's pop_close(pop_box)</code></pre></div>
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>folder</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_select with box, folder</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1139">email.folio line 1139</a></p>
+          <p class="written">Written <code>to imap_select with box, folder</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1151">email.folio line 1151</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -431,7 +431,7 @@ mail's imap_select(<span class="k">box</span>, <span class="s">&quot;INBOX&quot;
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>criteria</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_search with box, criteria</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1153">email.folio line 1153</a></p>
+          <p class="written">Written <code>to imap_search with box, criteria</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1165">email.folio line 1165</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -475,7 +475,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>uid</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_get with box, uid</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1168">email.folio line 1168</a></p>
+          <p class="written">Written <code>to imap_get with box, uid</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1180">email.folio line 1180</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -519,7 +519,7 @@ mail's attach_bytes(m, <span class="s">&quot;notes.txt&quot;</span>, <span class
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li><li><code>uid</code></li><li><code>flag</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_mark with box, uid, flag</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1178">email.folio line 1178</a></p>
+          <p class="written">Written <code>to imap_mark with box, uid, flag</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1190">email.folio line 1190</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
@@ -534,7 +534,7 @@ mail's imap_mark(<span class="k">box</span>, uid, <span class="s">&quot;\\Seen&q
             <div><h4>Inputs</h4><ul class="inputs"><li><code>box</code></li></ul></div>
             
           </div>
-          <p class="written">Written <code>to imap_close with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1183">email.folio line 1183</a></p>
+          <p class="written">Written <code>to imap_close with box</code>, at <a href="https://github.com/samyyy2423/folio/blob/main/tools/email.folio#L1195">email.folio line 1195</a></p>
           <h4>Example</h4>
           <div class="code"><pre><code><span class="k">use</span> <span class="s">&quot;email.folio&quot;</span> <span class="k">as</span> mail
 <span class="k">set</span> server <span class="k">to</span> mail's server(<span class="s">&quot;smtp.example.com&quot;</span>, <span class="n">587</span>)
