@@ -13,6 +13,9 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
   more, is a mistake (`fail with`) as soon as it does, where a gzip of 300 KB that stood for 300 MB ended the
   program with an out-of-memory that `try` can't catch. `set_most_bytes(n)` changes the limit, and zip.folio's
   `gunzip(data, most)` takes one, as `inflate` does (DESIGN §193).
+- **Security: a redirect keeps your credentials at home.** http.folio dropped Authorization only when a redirect
+  changed the host's name, and never Cookie: it also drops Cookie and Proxy-Authorization, and whenever the
+  scheme, host or port changes, so https to http, or to another port, no longer carries them (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

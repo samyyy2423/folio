@@ -23,8 +23,9 @@
 # head, get, post, put, patch and delete are request with that method. A request fails only when it can't be
 # made or answered: an answer of 404 or 500 is a response like any other. Redirects (301, 302, 303, 307,
 # 308) are followed, up to 10, as browsers do: after a 303, or a 301 or 302 to a POST, as a GET with no body;
-# Authorization isn't sent on to another host. A space or a control character in an address's host or path, or a method
-# that isn't letters, is a mistake. wait_at_most(ms) is how long an answer may take (30000);
+# Authorization, Cookie and Proxy-Authorization aren't sent on to another scheme, host or port. A space or a
+# control character in an address's host or path, or a method that isn't letters, is a mistake. wait_at_most(ms)
+# is how long an answer may take (30000);
 # trust(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does.
 # set_most_bytes(n) is the most an answer may be, and the most its body may be once unzipped (67108864, 64 MB): a
 # server that sends more, or a small gzip that stands for more, is a mistake as soon as it does, not when memory's gone.
@@ -139,10 +140,12 @@ to request with method, url, body, headers
             end
             set own to cleared
         end
-        if host of http_parts(next) is not host of http_parts(at) and "authorization" is in own
-            set kept to empty dictionary
+        set from_parts to http_parts(at)
+        set to_parts to http_parts(next)
+        if host of to_parts is not host of from_parts or port of to_parts is not port of from_parts or scheme of to_parts is not scheme of from_parts
+            set kept to empty dictionary # what proves who one is stays with the origin it was meant for
             for each name in own
-                if name is not "authorization"
+                if name is not "authorization" and name is not "cookie" and name is not "proxy-authorization"
                     set item name of kept to item name of own
                 end
             end

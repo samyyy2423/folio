@@ -7725,3 +7725,7 @@ a test that fails without it.
   (headers and body) would be past `set_most_bytes`, 64 MB to begin with, as server.folio's own `set_most_bytes`
   limits a request, and gunzips with that limit as well. zip.folio's `gunzip` takes `most` as `inflate` does
   (§188); with many members, it is for all of them together.
+- **A redirect took a person's credentials to wherever it pointed.** http.folio dropped `Authorization` when a
+  redirect changed the host's name, and not for another port, nor from https to http (where it is sent in the
+  clear), and `Cookie` and `Proxy-Authorization` never. All three go whenever the scheme, host or port is not the
+  one that was asked. Same-origin redirects keep them.
