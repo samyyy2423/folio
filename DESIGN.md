@@ -7741,3 +7741,8 @@ a test that fails without it.
   `Content-Disposition` lines (a name is only put in percent-encoding if it isn't ASCII, or has a quote or a
   backslash in it, so a line end went in as it was). `attach_bytes` refuses a line feed or a carriage return in
   either, and so does `mail_check`, for attachments that were put in a message's list another way.
+- **A line end in a POP3 or IMAP command added a command.** `pop_open` sent `USER ` and `PASS ` with the user and the
+  password as they were, and IMAP's quoted text, `imap_search`'s criteria, `imap_get`'s UID and `imap_mark`'s flag
+  went in with no check; the quoting handled a backslash and a quote, and not a line end. The two places a
+  command is sent, `mail_pop_expect` and `mail_imap`, now refuse a \r or \n in it before sending anything. The
+  mistake doesn't say the command, which may hold a password.

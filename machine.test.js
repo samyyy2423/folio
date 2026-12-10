@@ -6193,6 +6193,123 @@ say "X-Evil" is in mail's message_text(m)
   assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`${said.repeat(4)}0\n${said}1\nno\n`, "", 0]);
 });
 
+// What goes into a POP3 or IMAP command (a user, a password, a folder, a search, a UID, a flag) ends the command
+// at a line end and starts another (DESIGN §193): none is sent. A server of the test's own hears what comes.
+test("tools/email.folio refuses a line end in anything that goes into an IMAP or POP3 command", { skip }, () => {
+  const ran = libraryRun(String.raw`use "email.folio" as mail
+use "sockets.folio" as net
+
+set crlf to (list of 13, 10) as bytes as text
+
+# a server that says yes to everything, and gives what it heard once the other end has closed
+to serve with listener, kind
+    set conn to net's accept(listener)
+    net's wait_at_most(conn, 3000) # so a program that goes wrong ends, and doesn't wait for ever
+    set heard to empty list
+    if kind is "imap"
+        net's send(conn, "* OK IMAP ready" + crlf)
+    else
+        net's send(conn, "+OK ready" + crlf)
+    end
+    repeat while yes
+        set line to net's receive_line(conn)
+        if line is nothing
+            return join heard with " | "
+        end
+        add line to heard
+        if kind is "imap"
+            set words to split line by " "
+            net's send(conn, item 1 of words + " OK done" + crlf)
+        else
+            net's send(conn, "+OK done" + crlf)
+        end
+    end
+end
+
+to refused with what
+    try
+        what()
+        return "no mistake"
+    if it fails with why
+        return why
+    end
+end
+
+set listener to net's listen(0)
+set s to mail's server("127.0.0.1", net's port_of(listener))
+set security of s to "none"
+set time_limit of s to 2000
+
+# POP3: the user, then the password
+mail's log_in(s, "sam" + crlf + "DELE 1", "secret")
+set job to start serve(listener, "pop")
+try
+    mail's pop_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret" + crlf + "DELE 1")
+set job to start serve(listener, "pop")
+try
+    mail's pop_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret")
+set job to start serve(listener, "pop")
+set box to mail's pop_open(s)
+mail's pop_close(box)
+say wait for job
+
+# IMAP: the password's quotes, then a folder, a search, a UID and a flag
+mail's log_in(s, "sam", "secret" + crlf + "m9 DELETE INBOX")
+set job to start serve(listener, "imap")
+try
+    mail's imap_open(s)
+    say "opened"
+if it fails with why
+    say why
+end
+say wait for job
+mail's log_in(s, "sam", "secret")
+set job to start serve(listener, "imap")
+set box to mail's imap_open(s)
+set bad to crlf + "m9 DELETE INBOX"
+for each step in list of 1, 2, 3, 4
+    try
+        if step is 1
+            mail's imap_select(box, "INBOX" + bad)
+        else if step is 2
+            mail's imap_search(box, "ALL" + bad)
+        else if step is 3
+            mail's imap_get(box, "1" + bad)
+        else
+            mail's imap_mark(box, "1", "\Seen)" + bad)
+        end
+        say "no mistake"
+    if it fails with why
+        say why
+    end
+end
+say mail's imap_search(box, "FROM \"sam\"")
+mail's imap_close(box)
+say wait for job
+`);
+  const said = "a command for a mail server can't have a line end in it: not in a user, password, folder, search, UID or flag";
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [[
+    said, "", // a user: nothing was sent
+    said, "USER sam", // a password: the user was, and no more
+    "USER sam | PASS secret | QUIT", // as it should be
+    said, "", // an IMAP password
+    said, said, said, said, // a folder, a search, a UID and a flag
+    "[]", `m1 LOGIN "sam" "secret" | m2 UID SEARCH FROM "sam" | m3 LOGOUT`, "",
+  ].join("\n"), "", 0]);
+});
+
 // tools/email.folio reading mail: a message it made, read back, with its encoded words, a name in quotes, HTML and
 // files; one another program wrote, in quoted-printable and Latin-1 with Q words and folded headers; a POP3
 // server and an IMAP server of the test's own, in tasks: counting, getting, searching, marking, removing, and
