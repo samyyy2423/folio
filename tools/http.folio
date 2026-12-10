@@ -22,7 +22,8 @@
 # head, get, post, put, patch and delete are request with that method. A request fails only when it can't be
 # made or answered: an answer of 404 or 500 is a response like any other. Redirects (301, 302, 303, 307,
 # 308) are followed, up to 10, as browsers do: after a 303, or a 301 or 302 to a POST, as a GET with no body;
-# Authorization isn't sent on to another host. wait_at_most(ms) is how long an answer may take (30000);
+# Authorization isn't sent on to another host. A space or a control character in an address's host or path, or a method
+# that isn't letters, is a mistake. wait_at_most(ms) is how long an answer may take (30000);
 # trust(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does.
 
 use "sockets.folio" as http_net
@@ -92,6 +93,9 @@ end
 # url (where it ended, after redirects)
 to request with method, url, body, headers
     set verb to uppercase of method
+    if not http_is_method(verb)
+        fail with "a method is letters, as GET or PUT, not '" + http_shown(method) + "'"
+    end
     set at to url
     set sending to body
     set own to empty dictionary
@@ -387,6 +391,9 @@ to http_parts with url
     if host is ""
         fail with "'" + url + "' has no host"
     end
+    if http_has_blank(host) or http_has_blank(path) # one would end the request line there, or start a line of its own
+        fail with "http.folio won't ask an address with a space or a line end in its host or path: '" + http_shown(url) + "'"
+    end
     return record with scheme scheme, host lowercase of host, port port, default default, path path
 end
 
@@ -490,6 +497,42 @@ to http_is_text with value
     if it fails
         return no
     end
+end
+
+# whether there's a space or a control character (below 32, or 127) in these words
+to http_has_blank with words
+    for each b in words as bytes
+        if b is less than 33 or b is 127
+            return yes
+        end
+    end
+    return no
+end
+
+# whether this is a method: letters, and at least one
+to http_is_method with words
+    if words is ""
+        return no
+    end
+    for each b in words as bytes
+        if not ((b is at least 65 and b is at most 90) or (b is at least 97 and b is at most 122))
+            return no
+        end
+    end
+    return yes
+end
+
+# words to put in a message: a control character as a ? so it can't move a log's lines
+to http_shown with words
+    set made to empty list
+    for each b in words as bytes
+        if b is less than 32 or b is 127
+            add 63 to made
+        else
+            add b to made
+        end
+    end
+    return made as bytes as text
 end
 
 to http_starts with words, start

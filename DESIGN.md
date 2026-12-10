@@ -7706,3 +7706,16 @@ do in half a second.
   without anywhere to draw; a training of 300 drawings learns and writes a model of the right sizes, and
   the model in the repository has the same lines. digits-learn.folio, on the new drawings, reads 91% of
   1,000 after its 10 rounds, where the old drawings were 99.4%: they are that much harder.
+
+## 193. A third security pass
+
+An audit of the libraries that talk to strangers or take what strangers type: http.folio, images.folio, email.folio,
+server.folio, oauth.folio and page.folio. Each finding is fixed with the smallest change, and, but for SECURITY.md,
+a test that fails without it.
+
+- **A space or a line end in an address, or a method, went into http.folio's request line.** `http_parts`
+  checked the scheme and the host's being there, and nothing else, so a URL from a program's input that had a
+  line end in its path ended the request line there and added a header, or a second request. The host and the path
+  (with its query) are now a mistake with a space or a control character (below 32, or 127) in them, and a method
+  that isn't letters is too. A redirect's Location goes through `http_parts` before the next request, so it is
+  held to the same.

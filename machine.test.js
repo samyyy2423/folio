@@ -5857,6 +5857,70 @@ say "done"
 `, 0]);
 });
 
+// http.folio puts an address's host and path, and the method, on the request line, so a space or a line end in one
+// would end the line there and add a header or a second request (DESIGN §193): they're a mistake, and a redirect's
+// Location is held to the same
+test("tools/http.folio refuses a space or a line end in an address, and a method that isn't letters", { skip }, () => {
+  const port = 21000 + (process.pid % 2000);
+  const ran = libraryRun(`use "http.folio" as http
+use "server.folio" as web
+
+set port to ${port}
+set base to "http://127.0.0.1:" + port
+set cr to (list of 13) as bytes as text
+
+to answer with request
+    set p to path of request
+    if p is "/bad"
+        return record with status 302, body "", headers (dictionary where "location" is "/a b")
+    else if p is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return "fine"
+end
+
+set job to start web's serve(port, answer)
+wait 200 milliseconds
+say text of http's request("get", base + "/ok", nothing, empty dictionary)
+for each address in list of base + "/a b", base + "/a\\tb", base + "/a" + cr + "\\nX-Evil: 1", base + "/a\\nb",
+        base + "/a?q=1 2", "http://127.0.0.1 :" + port + "/", base + "/" + ((list of 127) as bytes as text), base + "/bad"
+    try
+        http's get(address)
+        say "asked " + address
+    if it fails with why
+        say why
+    end
+end
+for each method in list of "", "GE T", "GET" + cr + "\\nX-Evil: 1", "G3T", "GÉT"
+    try
+        http's request(method, base + "/ok", nothing, empty dictionary)
+        say "asked"
+    if it fails with why
+        say why
+    end
+end
+http's get(base + "/stop")
+wait for job
+say "done"
+`);
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`fine\n${[
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a??X-Evil: 1'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?b'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a?q=1 2'",
+    `http.folio won't ask an address with a space or a line end in its host or path: 'http://127.0.0.1 :${port}/'`,
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/?'",
+    "http.folio won't ask an address with a space or a line end in its host or path: 'BASE/a b'",
+    "a method is letters, as GET or PUT, not ''",
+    "a method is letters, as GET or PUT, not 'GE T'",
+    "a method is letters, as GET or PUT, not 'GET??X-Evil: 1'",
+    "a method is letters, as GET or PUT, not 'G3T'",
+    "a method is letters, as GET or PUT, not 'GÉT'",
+  ].join("\n").replaceAll("BASE", `http://127.0.0.1:${port}`)}\ndone\n`, `listening on http://127.0.0.1:${port}/\n`, 0]);
+});
+
 // server.folio sends no answer with a line break in a header, which would end it there and start another header,
 // or another answer, perhaps of the client's making, nor a status that isn't a number from 100 to 999: it sends a
 // 500 instead (DESIGN §188)

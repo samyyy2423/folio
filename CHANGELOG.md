@@ -6,6 +6,9 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
 
 ## Not released yet
 
+- **Security: no line ends in http.folio's request line.** A URL whose host or path has a space or a control
+  character in it, and a method that isn't letters, are a mistake (`fail with`), where a line end in one could
+  add a header or a second request. A redirect's Location is held to the same (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.
