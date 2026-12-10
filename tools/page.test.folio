@@ -90,6 +90,53 @@ to test_a_sites_menus_links_and_forms
     expect "<body>\n<nav class=\"menu\"><a href=\"/\">Home</a><a href=\"/about?x=1&amp;y=2\">About &amp; us</a></nav>\n<ul>\n<li><a href=\"/recipes/3\">Soup &lt;hot&gt;</a></li>\n</ul>\n<form method=\"get\" action=\"/recipes\">\n<input type=\"text\" data-folio=\"q\" name=\"q\" placeholder=\"Find\" value=\"\">\n<button type=\"submit\">Search</button>\n</form>\n<form method=\"post\" action=\"/new\">\n</form>\n</body>" is in made
 end
 
+# an address that starts with javascript:, vbscript: or data: runs what it says when it's followed (DESIGN §193)
+to test_an_address_that_runs_a_script_is_refused
+    set says to "page.folio: an address can't start with javascript:, vbscript: or data:"
+    set tab to (list of 9) as bytes as text
+    set line to (list of 10) as bytes as text
+    set bell to (list of 7) as bytes as text
+    for each bad in list of "javascript:alert(1)", "JavaScript:alert(1)", "  javascript:alert(1)", bell + " jAvAsCrIpT:x", "vbscript:msgbox(1)", "VBScript:x",
+            "data:text/html,<script>1</script>", "DATA:text/html;base64,PHNjcmlwdD4=", "java" + tab + "script:alert(1)", "jav" + line + "ascript:alert(1)",
+            line + "javascript:x", "data:image/svg+xml,<svg>", "data:,x"
+        set p to page's new("Mistakes")
+        expect failure_of(function gives page's link(p, "x", bad)) is says
+        expect failure_of(function gives page's list_link(p, "x", bad)) is says
+        set home to list of "Home"
+        set pointing to list of bad
+        set two to list of "/", bad
+        expect failure_of(function gives page's menu(p, home, pointing)) is says
+        expect failure_of(function gives page's menu(p, home, two)) is "page.folio: a menu needs an address for each name"
+    end
+    # a picture may be an image's data, and no other
+    set p to page's new("Pictures")
+    for each good in list of "data:image/png;base64,iVBORw0KGgo=", "  DATA:IMAGE/gif;base64,R0lG", "cat.png", "https://example.com/cat.png"
+        page's picture(p, good, "a picture")
+    end
+    for each bad in list of "javascript:alert(1)", "vbscript:x", "data:text/html,<script>1</script>", "data:,x", "data:image", "data:application/javascript,1"
+        expect failure_of(function gives page's picture(p, bad, "x")) is says
+    end
+    # an address that only looks like one is as it was
+    for each good in list of "/javascript:alert(1)", "https://example.com/?next=javascript:x", "data", "database:5", "javascripts:x", "mailto:a@example.com", "#top", "", "  /x"
+        page's link(p, "ok", good)
+        page's list_link(p, "ok", good)
+    end
+    set names to list of "A", "B"
+    set addresses to list of "/a", "/b"
+    page's menu(p, names, addresses)
+    expect "<a href=\"/javascript:alert(1)\" target=\"_blank\" rel=\"noopener\">ok</a>" is in page's html_of(p)
+end
+
+# what a call fails with, or nothing if it doesn't
+to failure_of with f
+    try
+        f()
+    if it fails with why
+        return why
+    end
+    return nothing
+end
+
 to test_mistakes
     set p to page's new("Nothing")
     try

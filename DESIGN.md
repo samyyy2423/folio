@@ -7762,3 +7762,10 @@ a test that fails without it.
   refused, so `http://localhost:80@example.com/` and `http://localhost.example.com/` aren't localhost. `discover` also
   checks its issuer, whose document says where the rest goes. The sign-in address may be `""`, as it is for a
   program that only asks for tokens of its own.
+- **A link could be a script.** page.folio escaped an address, so it could not break out of its attribute, and
+  took `javascript:` ones, which run in the page's own site when the link is followed (and `vbscript:`, `data:`,
+  which can show a page of the writer's own). `link`, `list_link`, `menu` and `picture` now refuse them, in any
+  case of letters, after the spaces and control characters a browser skips before the scheme, and with the tabs
+  and line ends it takes out of the middle of one (`java<tab>script:`). `picture` may still have `data:image/`,
+  which an `img` never runs. `start_form`'s action is as it was, though a form can have one of
+  these as its action too, and the page's own HTML (`html`) is the program's own markup.

@@ -57,6 +57,28 @@ to escaped with words
     return out
 end
 
+# A mistake if an address starts with javascript:, vbscript: or data:, which run what it says when a link is followed
+# (a picture's data:image/ doesn't) (DESIGN §193). A browser takes no notice of the spaces and control characters
+# before the address, nor of a tab or a line end inside it, so neither does this, and of the letters' case.
+to page_checked with address, picture
+    set kept to empty list
+    set started to no
+    for each b in ("" + address) as bytes
+        if b is not 9 and b is not 10 and b is not 13 and (started or b is greater than 32)
+            set started to yes
+            add b to kept
+        end
+    end
+    set seen to lowercase of ((kept as bytes) as text)
+    if page_starts(seen, "javascript:") or page_starts(seen, "vbscript:") or (page_starts(seen, "data:") and not (picture and page_starts(seen, "data:image/")))
+        fail with "page.folio: an address can't start with javascript:, vbscript: or data:"
+    end
+end
+
+to page_starts with words, start
+    return length of words is at least length of start and items 1 to (length of start) of words is start
+end
+
 # a page, by its title, with nothing on it yet
 to new with title
     return record with title title, parts empty list, open empty list, css ""
@@ -99,11 +121,13 @@ end
 
 # a link to another page or site, which opens in a tab of its own
 to link with on, words, address
+    page_checked(address, no)
     page_add(on, "<p><a href=\"" + escaped(address) + "\" target=\"_blank\" rel=\"noopener\">" + escaped(words) + "</a></p>")
 end
 
 # a picture, from its address, and what it shows, for those who can't see it
 to picture with on, address, shows
+    page_checked(address, yes)
     page_add(on, "<img src=\"" + escaped(address) + "\" alt=\"" + escaped(shows) + "\">")
 end
 
@@ -165,6 +189,7 @@ end
 
 # an item of the list that's a link, to a page of the site
 to list_link with on, words, address
+    page_checked(address, no)
     page_add(on, "<li><a href=\"" + escaped(address) + "\">" + escaped(words) + "</a></li>")
 end
 
@@ -179,6 +204,9 @@ to menu with on, names, addresses
         fail with "page.folio: a menu needs an address for each name"
     end
     set out to "<nav class=\"menu\">"
+    for each k from 1 to length of addresses
+        page_checked(item k of addresses, no)
+    end
     for each k from 1 to length of names
         set out to out + "<a href=\"" + escaped(item k of addresses) + "\">" + escaped(item k of names) + "</a>"
     end
