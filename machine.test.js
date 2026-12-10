@@ -7229,6 +7229,58 @@ say "stopped"`, { target, name: "site.folio", allow: ["--allow-libraries"], file
   }
 });
 
+// A request that a proxy reads one way and server.folio another can hide a second request from the proxy
+// (DESIGN §193): a header's name with a space or a tab before its colon, a Content-Length with a Transfer-Encoding,
+// and a Transfer-Encoding that isn't just `chunked`, are 400s; the same requests made right are answered
+test("tools/server.folio answers 400 to a request it could read differently from a proxy", { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "folio-server-"));
+  const port = 22000 + (process.pid % 2000);
+  let running;
+  try {
+    const exe = executable(dir, "site");
+    writeFileSync(exe, machine(`use "server.folio" as web
+to answer with request
+    if path of request is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return method of request + " [" + body of request + "] " + length of body_bytes of request
+end
+web's serve(${port}, answer)`, { target, name: "site.folio", allow: ["--allow-libraries"], files: { "server.folio": here("tools/server.folio") } }));
+    if (target === "linux") chmodSync(exe, 0o755);
+    running = spawn(exe, [], { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    running.stderr.on("data", (d) => (err += d));
+    const ended = new Promise((resolve) => running.on("exit", resolve));
+    for (let waited = 0; !err.includes("listening") && waited < 10000; waited += 20) await new Promise((r) => setTimeout(r, 20));
+    const asked = async (head, body = "") => {
+      const got = answers((await exchange(port, [`POST /x HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${head}\r\n${body}`])).said);
+      return got.map((a) => `${a.status} ${a.body}`);
+    };
+    const bad = ["HTTP/1.1 400 Bad Request The request can't be read"];
+    // names: one with a space or a tab before the colon, one with a character no name has, and one with a lot of the odd ones
+    for (const head of ["Content-Length : 5\r\n", "Content-Length\t: 5\r\n", "X Thing: 1\r\n", "X(Thing: 1\r\n", " Folded: 1\r\n", "X-Ünï: 1\r\n"]) {
+      assert.deepEqual(await asked(head, "hello"), bad, JSON.stringify(head));
+    }
+    assert.deepEqual(await asked("X-Thing_1.a+b~c!#$%&'*^`|: 1\r\nContent-Length: 5\r\n", "hello"), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    // both ways to say how long the body is, and any way to send it but chunked, alone
+    const chunks = "5\r\nhello\r\n0\r\n\r\n";
+    assert.deepEqual(await asked("Content-Length: 5\r\nTransfer-Encoding: chunked\r\n", chunks), bad);
+    assert.deepEqual(await asked("Transfer-Encoding: chunked\r\nContent-Length: 5\r\n", chunks), bad);
+    for (const value of ["xchunked", "chunked, gzip", "gzip, chunked", "identity", "chunked2", ""]) {
+      assert.deepEqual(await asked(`Transfer-Encoding: ${value}\r\n`, chunks), bad, value);
+    }
+    assert.deepEqual(await asked("Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n", chunks), bad);
+    assert.deepEqual(await asked("Transfer-Encoding:   ChUnKeD \t\r\n", chunks), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    assert.deepEqual(await asked("transfer-encoding: chunked\r\n", chunks), ["HTTP/1.1 200 OK POST [hello] 5"]);
+    assert.deepEqual((await exchange(port, ["GET /stop HTTP/1.1\r\nHost: x\r\n\r\n"])).said.includes("bye"), true);
+    assert.equal(await ended, 0);
+  } finally {
+    running?.kill(); // once it has stopped, nothing; if a check failed, it's still serving
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // tools/server.folio on workers (DESIGN §124): a handler that works for a second and a half holds up only its own
 // worker, while the others answer
 test("tools/server.folio answers on workers, so a slow handler holds up only its own", { skip }, async () => {

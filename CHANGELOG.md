@@ -25,6 +25,10 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
 - **Security: no line ends in a POP3 or IMAP command.** email.folio refuses a line end in a user, password, folder,
   search, UID or flag, any of which a program may take from its input, and which could add a command of its own
   (DESIGN §193).
+- **Security: server.folio answers 400 to requests a proxy could read another way.** A header's name with a space or a
+  tab before its colon (`Content-Length : 5`) or a character a name can't have, a Content-Length together with a
+  Transfer-Encoding, and a Transfer-Encoding that isn't exactly `chunked` (as `xchunked` was) are refused, where a
+  proxy in front could take such a request as one, and server.folio as two (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

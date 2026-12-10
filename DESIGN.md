@@ -7746,3 +7746,10 @@ a test that fails without it.
   went in with no check; the quoting handled a backslash and a quote, and not a line end. The two places a
   command is sent, `mail_pop_expect` and `mail_imap`, now refuse a \r or \n in it before sending anything. The
   mistake doesn't say the command, which may hold a password.
+- **server.folio read a request a proxy in front of it could read another way.** Request smuggling is a proxy and a
+  server disagreeing about where one request ends and the next begins. server.folio took `Content-Length : 5` (a space before the colon, which RFC 9112 says to refuse,
+  and a proxy that ignores the line then thinks there is no body), took both Content-Length and Transfer-Encoding,
+  and read any Transfer-Encoding with `chunked` somewhere in it (as `xchunked`) as chunked. These are each a 400 now: a
+  header's name with a character RFC 9110 doesn't give a name (a space or tab among them), both Content-Length and
+  Transfer-Encoding, a Transfer-Encoding that isn't exactly `chunked` (in any case of letters, trimmed), and a
+  second Transfer-Encoding. A request as a client sends it is answered as it was.

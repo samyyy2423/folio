@@ -113,6 +113,7 @@ set web_secure to nothing # OpenSSL's context, while answering with HTTPS
 set web_cr to (list of 13) as bytes as text
 set web_tab to (list of 9) as bytes as text
 set web_line to web_cr + "\n"
+set web_token_characters to "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_`|~"
 set web_most to 16777216 # the most a request can be, in bytes
 set web_most_head to 65536 # the most its headers can be
 set web_timeout to 30000 # milliseconds for a request to arrive, once it has begun
@@ -1047,7 +1048,11 @@ to web_head with words
     for each one in others
         set colon to position of ":" in one
         if colon is greater than 1
-            set name to lowercase of web_trim((items 1 to (colon - 1) of one))
+            set name to items 1 to (colon - 1) of one
+            if not web_is_token(name) # a space or tab before the colon is how a proxy and this can read a request two ways
+                return nothing
+            end
+            set name to lowercase of name
             set value to ""
             if colon is less than length of one
                 set value to web_trim((items (colon + 1) to (length of one) of one))
@@ -1060,7 +1065,10 @@ to web_head with words
                     set said to given
                 end
                 set sized to yes
-            else if name is "transfer-encoding" and position of "chunked" in lowercase of value is greater than 0
+            else if name is "transfer-encoding"
+                if chunked or lowercase of value is not "chunked" # no other way to send a body, and no two lines of it
+                    return nothing
+                end
                 set chunked to yes
             end
             set item name of headers to value
@@ -1068,8 +1076,25 @@ to web_head with words
             return nothing
         end
     end
+    if sized and chunked # a proxy may take the one, and this the other
+        return nothing
+    end
     return record with method item 1 of first, target item 2 of first, version item 3 of first, headers headers,
         chunked chunked, body_size said
+end
+
+# whether this is a header's name: one or more of the letters, digits and !#$%&'*+-.^_`|~ that RFC 9110 allows,
+# so no space or tab, which would be part of the name here and not there (DESIGN §193)
+to web_is_token with words
+    if words is ""
+        return no
+    end
+    for each c in words
+        if position of c in web_token_characters is 0
+            return no
+        end
+    end
+    return yes
 end
 
 # the whole number these digits are, or -1 if they aren't digits
