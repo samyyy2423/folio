@@ -7769,3 +7769,6 @@ a test that fails without it.
   and line ends it takes out of the middle of one (`java<tab>script:`). `picture` may still have `data:image/`,
   which an `img` never runs. `start_form`'s action is as it was, though a form can have one of
   these as its action too, and the page's own HTML (`html`) is the program's own markup.
+- **SECURITY.md was a release behind.** Its table of supported versions still called 1.11 the newest. 1.12.0 came
+  out on 2026-11-08, so 1.12 is the newest, 1.11 gets security fixes until 90 days after that (2027-02-06), as
+  VERSIONING.md says of the release before the newest, and 1.10 and older none.

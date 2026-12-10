@@ -36,6 +36,8 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
 - **Security: page.folio's links don't run scripts.** `link`, `list_link`, `menu` and `picture` refuse an address that
   starts with `javascript:`, `vbscript:` or `data:` (a picture's `data:image/` is still allowed), whatever its
   letters' case, and after any spaces or control characters, which a browser skips (DESIGN §193).
+- **SECURITY.md names 1.12 as the newest.** It said 1.11, so 1.11 is covered until 2027-02-06, 90 days after 1.12.0, and
+  1.10 and older aren't (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.
