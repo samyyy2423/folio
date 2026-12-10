@@ -17,6 +17,7 @@
 #   set r to http's head("https://example.com/big.zip")      # the headers alone
 #   say http's encoded("a b&c") " " http's decoded("a%20b%26c")   # a%20b%26c a b&c
 #   http's wait_at_most(5000)                # 5 seconds for an answer
+#   http's set_most_bytes(1000000)           # an answer of a million bytes at most, and as many unzipped
 #   http's trust("company-ca.pem")           # a company's own certificates too
 #
 # head, get, post, put, patch and delete are request with that method. A request fails only when it can't be
@@ -25,17 +26,26 @@
 # Authorization isn't sent on to another host. A space or a control character in an address's host or path, or a method
 # that isn't letters, is a mistake. wait_at_most(ms) is how long an answer may take (30000);
 # trust(file) trusts a PEM file's certificates besides the system's. HTTPS uses OpenSSL as sockets.folio does.
+# set_most_bytes(n) is the most an answer may be, and the most its body may be once unzipped (67108864, 64 MB): a
+# server that sends more, or a small gzip that stands for more, is a mistake as soon as it does, not when memory's gone.
 
 use "sockets.folio" as http_net
 use "zip.folio" as http_zip
 
 set http_time_limit to 30000
+set http_most to 67108864
 set http_line_end to (list of 13, 10) as bytes as text
 set http_hex to "0123456789ABCDEF"
 
 # how long an answer may take, in milliseconds, from now on (30000 to begin with)
 to wait_at_most with milliseconds
     set http_time_limit to milliseconds
+end
+
+# the most bytes an answer may be, headers and body together, and its body unzipped, from now on (67108864 to begin
+# with): more is a mistake, caught as it comes in
+to set_most_bytes with how_many
+    set http_most to how_many
 end
 
 # a PEM file's certificates trusted for HTTPS, besides the system's own: a company's own certificate
@@ -200,13 +210,31 @@ to http_once with verb, url, body, own
         if data is not nothing
             http_net's send(c, data)
         end
-        set answer to http_net's receive_all(c)
+        set answer to http_receive(c, url)
         http_net's close(c)
     if it fails with why
         http_net's close(c)
         fail with why
     end
     return http_answer(answer, verb, url)
+end
+
+# everything the server sends, until it closes the connection: no more than http_most bytes, or a mistake as soon as
+# there'd be more
+to http_receive with c, url
+    set made to empty list
+    repeat while yes
+        set piece to http_net's receive(c, 65536)
+        if length of piece is 0
+            return made as bytes
+        end
+        if length of made + length of piece is greater than http_most
+            fail with "the server at " + url + " sent more than the " + http_most + " bytes it may: set_most_bytes says how many"
+        end
+        for each b in piece
+            add b to made
+        end
+    end
 end
 
 # the bytes the server sent, as a response
@@ -258,7 +286,7 @@ to http_answer with b, verb, url
         end
     end
     if "content-encoding" is in headers and lowercase of item "content-encoding" of headers is "gzip" and length of body is greater than 0
-        set body to http_zip's gunzip(body)
+        set body to http_zip's gunzip(body, http_most)
     end
     return record with status code, reason reason, headers headers, body (body as bytes), text (body as text), url url
 end

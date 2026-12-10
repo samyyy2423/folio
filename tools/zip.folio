@@ -825,8 +825,9 @@ to read_two with block, at
     return byte at of block + byte (at + 1) of block * 256
 end
 
-# every member of a gzip file, one after the other, as one
-to gunzip with data
+# every member of a gzip file, one after the other, as one: no more than `most` bytes in all, if it's given, or a
+# mistake as soon as there'd be more (DESIGN §193), as inflate has it
+to gunzip with data, most or nothing
     set block to data as bytes
     set made to empty list
     set at to 1
@@ -854,7 +855,7 @@ to gunzip with data
             set at to at + 2
         end
         set started to length of made
-        set at to inflate_into(block, at, made)
+        set at to inflate_into(block, at, made, most)
         if at + 7 is greater than length of block
             fail with "this gzip file ends too soon"
         end

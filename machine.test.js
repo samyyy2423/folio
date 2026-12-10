@@ -5921,6 +5921,54 @@ say "done"
   ].join("\n").replaceAll("BASE", `http://127.0.0.1:${port}`)}\ndone\n`, `listening on http://127.0.0.1:${port}/\n`, 0]);
 });
 
+// http.folio reads an answer into memory, and a few hundred kilobytes of gzip can stand for hundreds of megabytes,
+// which ends a program that `try` can't catch: set_most_bytes says how much an answer, and its body unzipped, may
+// be, and going over is a mistake as the bytes come in (DESIGN §193)
+test("tools/http.folio fails with a mistake for an answer, or a gzipped body, bigger than set_most_bytes says", { skip }, () => {
+  const port = 21000 + (process.pid % 2000);
+  const ran = libraryRun(`use "http.folio" as http
+use "server.folio" as web
+use "zip.folio" as zip
+
+set port to ${port}
+set base to "http://127.0.0.1:" + port
+
+to answer with request
+    set p to path of request
+    if p is "/big"
+        return record with status 200, body 5000 bytes
+    else if p is "/gz"
+        return record with status 200, body zip's gzip(5000 bytes), headers (dictionary where "content-encoding" is "gzip")
+    else if p is "/stop"
+        web's stop_serving()
+        return "bye"
+    end
+    return "small"
+end
+
+set job to start web's serve(port, answer)
+wait 200 milliseconds
+http's set_most_bytes(2000)
+for each where in list of "/small", "/big", "/gz", "/small"
+    try
+        set r to http's get(base + where)
+        say where + " " + length of body of r
+    if it fails with why
+        say why
+    end
+end
+http's set_most_bytes(100000)
+for each where in list of "/big", "/gz"
+    set r to http's get(base + where)
+    say where + " " + length of body of r
+end
+http's get(base + "/stop")
+wait for job
+say "done"
+`);
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`/small 5\nthe server at http://127.0.0.1:${port}/big sent more than the 2000 bytes it may: set_most_bytes says how many\nthe compressed data stands for more than the 2000 bytes it should\n/small 5\n/big 5000\n/gz 5000\ndone\n`, `listening on http://127.0.0.1:${port}/\n`, 0]);
+});
+
 // server.folio sends no answer with a line break in a header, which would end it there and start another header,
 // or another answer, perhaps of the client's making, nor a status that isn't a number from 100 to 999: it sends a
 // 500 instead (DESIGN §188)

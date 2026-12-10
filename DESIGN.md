@@ -7719,3 +7719,9 @@ a test that fails without it.
   (with its query) are now a mistake with a space or a control character (below 32, or 127) in them, and a method
   that isn't letters is too. A redirect's Location goes through `http_parts` before the next request, so it is
   held to the same.
+- **http.folio read as much as a server cared to send.** `receive_all` has no limit, and a gzip answer was inflated
+  with none, so a few hundred kilobytes of gzip stood for hundreds of megabytes, and the program ended with "a value
+  got too big to fit in memory", which `try` can't catch. http.folio now reads in pieces and fails once the answer
+  (headers and body) would be past `set_most_bytes`, 64 MB to begin with, as server.folio's own `set_most_bytes`
+  limits a request, and gunzips with that limit as well. zip.folio's `gunzip` takes `most` as `inflate` does
+  (§188); with many members, it is for all of them together.
