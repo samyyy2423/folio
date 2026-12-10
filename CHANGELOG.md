@@ -20,6 +20,8 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
   a small file could take all of memory. It now works out from the header how many bytes they must be, and
   unpacks no more, makes the picture only once that many have come, and refuses a picture of more than 100
   million pixels, or a depth there isn't (DESIGN §193).
+- **Security: no line ends in an attachment's name or type.** email.folio's `attach_bytes` and `message_text` refuse
+  one, which could end the attachment's MIME header there and add another (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

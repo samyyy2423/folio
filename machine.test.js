@@ -6159,6 +6159,40 @@ end
   }
 });
 
+// A file's name and type go into its MIME headers, so a line end in one would end the header and start another
+// (DESIGN §193): attach_bytes refuses it, and so does message_text for an attachment made another way
+test("tools/email.folio refuses a line end in an attachment's name or type", { skip }, () => {
+  const ran = libraryRun(String.raw`use "email.folio" as mail
+
+set cr to (list of 13) as bytes as text
+set m to mail's message("a@example.com", "b@example.com", "Hi", "text")
+for each pair in list of (list of "a\nX-Evil: 1.txt", "text/plain"), (list of "a.txt", "text/plain\nX-Evil: 1"),
+        (list of "a" + cr + ".txt", "text/plain"), (list of "a.txt", "text/plain" + cr + "\nX-Evil: 1")
+    try
+        mail's attach_bytes(m, item 1 of pair, "x", item 2 of pair)
+        say "attached"
+    if it fails with why
+        say why
+    end
+end
+say length of attachments of m
+set attachments of m to list of (record with name "a\nX-Evil: 1", data ("x" as bytes), type "text/plain"),
+    (record with name "a.txt", data ("x" as bytes), type "text/plain" + cr)
+try
+    mail's message_text(m)
+    say "written"
+if it fails with why
+    say why
+end
+set attachments of m to empty list
+mail's attach_bytes(m, "notes é.txt", "x", "text/plain")
+say length of attachments of m
+say "X-Evil" is in mail's message_text(m)
+`);
+  const said = "an attachment's name and type can't have a line end in them\n";
+  assert.deepEqual([ran.stdout, ran.stderr, ran.status], [`${said.repeat(4)}0\n${said}1\nno\n`, "", 0]);
+});
+
 // tools/email.folio reading mail: a message it made, read back, with its encoded words, a name in quotes, HTML and
 // files; one another program wrote, in quoted-printable and Latin-1 with Q words and folded headers; a POP3
 // server and an IMAP server of the test's own, in tasks: counting, getting, searching, marking, removing, and

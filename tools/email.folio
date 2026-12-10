@@ -107,6 +107,7 @@ end
 
 # bytes sent with a message as a file, with its name and its type, as "application/pdf"
 to attach_bytes with m, name, data, type
+    mail_check_attachment(name, type)
     set kept to attachments of m
     add (record with name name, data (data as bytes), type type) to kept
     set attachments of m to kept
@@ -182,6 +183,16 @@ to mail_check with m
         if "\n" is in words or mail_cr is in words
             fail with "a message's addresses, subject and headers can't have a line end in them"
         end
+    end
+    for each a in attachments of m
+        mail_check_attachment(name of a, type of a)
+    end
+end
+
+# no line end in an attachment's name or type, which would end its header there and start another (DESIGN §193)
+to mail_check_attachment with name, type
+    if "\n" is in name or mail_cr is in name or "\n" is in type or mail_cr is in type
+        fail with "an attachment's name and type can't have a line end in them"
     end
 end
 

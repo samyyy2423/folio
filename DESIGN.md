@@ -7736,3 +7736,8 @@ a test that fails without it.
   is now `most`, and the picture is made after that many have come. A picture of more than 100 million pixels
   (400 MB as red, green, blue and opacity) is refused, and so is a depth other than 1, 2, 4, 8 and 16. A PNG
   that was made right is exactly that size, so what Pillow wrote reads as it did. JPEG is not changed here.
+- **A line end in an attachment's name or type added MIME headers.** `mail_check` looked at the addresses, subject
+  and headers, and not at attachments, whose name and type are written into the part's `Content-Type` and
+  `Content-Disposition` lines (a name is only put in percent-encoding if it isn't ASCII, or has a quote or a
+  backslash in it, so a line end went in as it was). `attach_bytes` refuses a line feed or a carriage return in
+  either, and so does `mail_check`, for attachments that were put in a message's list another way.
