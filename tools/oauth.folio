@@ -49,6 +49,10 @@ set oauth_waiting to nothing # sign_in's: the state it waits for, then the code 
 # a provider, from its authorization and token URLs and the client ID it gave the program: a record whose
 # client_secret, secret_in, port, open_browser and extra can be set after, as at the top of this file
 to provider with authorize_url, token_url, client_id
+    if authorize_url is not "" # none, for a program that only asks for tokens of its own
+        oauth_secure_address(authorize_url, "authorization address")
+    end
+    oauth_secure_address(token_url, "token address")
     return record with authorize_url authorize_url, token_url token_url, client_id client_id, client_secret nothing,
         secret_in "basic", port 8765, open_browser yes, extra empty dictionary
 end
@@ -59,11 +63,55 @@ to discover with issuer, client_id
     repeat while length of base is greater than 0 and item (length of base) of base is "/"
         set base to items 1 to (length of base - 1) of base
     end
+    oauth_secure_address(base, "issuer's address")
     set found to oauth_http's get_json(base + "/.well-known/openid-configuration")
     if not ("authorization_endpoint" is in found) or not ("token_endpoint" is in found)
         fail with base + " says no authorization_endpoint and token_endpoint"
     end
     return provider(item "authorization_endpoint" of found, item "token_endpoint" of found, client_id)
+end
+
+# A mistake unless this is an https:// address, or an http:// one to this computer (localhost, 127.0.0.1 or [::1]),
+# as a program of one's own signs in at (DESIGN §193): the authorization address is handed to the system to open,
+# and a token address on plain http sends the code and the secret in the clear
+to oauth_secure_address with address, what
+    set lower to lowercase of address
+    if oauth_starts(lower, "https://")
+        return nothing
+    end
+    if oauth_starts(lower, "http://")
+        set rest to items 8 to (length of lower) of lower
+        set cut to length of rest + 1
+        for each mark in list of "/", "?", "#"
+            set at to position of mark in rest
+            if at is greater than 0 and at is less than cut
+                set cut to at
+            end
+        end
+        set host to ""
+        if cut is greater than 1
+            set host to items 1 to (cut - 1) of rest
+        end
+        if "@" is in host # where this goes is after the @, whatever comes before it looks like
+            set host to ""
+        else if oauth_starts(host, "[")
+            set pieces to split host by "]"
+            set host to "" # no ] is no address
+            if length of pieces is 2 and (item 2 of pieces is "" or oauth_starts(item 2 of pieces, ":"))
+                set host to item 1 of pieces + "]"
+            end
+        else
+            set host to item 1 of split host by ":"
+        end
+        if host is "localhost" or host is "127.0.0.1" or host is "[::1]"
+            return nothing
+        end
+    end
+    fail with "oauth.folio takes only an https:// address for the " + what + ", or an http:// one to localhost, 127.0.0.1 or [::1]"
+end
+
+to oauth_starts with words, start
+    return length of words is at least length of start and items 1 to (length of start) of words is start
 end
 
 # ---------- the authorization code flow, with PKCE ----------

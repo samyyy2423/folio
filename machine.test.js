@@ -4858,7 +4858,7 @@ test("yaml.folio, jwt.folio, s3.folio, oauth.folio, redis.folio, postgres.folio,
   for (const name of readdirSync(new URL("./tools/", import.meta.url)).filter((f) => f.endsWith(".folio"))) writeFileSync(join(sub, name), readFileSync(new URL(`./tools/${name}`, import.meta.url)));
   const ran = spawnSync(exe, ["test", ...COMPANY_TESTS, "--allow-libraries"], { cwd: sub, encoding: "utf8", timeout: 300_000 });
   assert.deepEqual([ran.status, ran.stderr, ran.stdout.includes("✗")], [0, "", false], ran.stdout);
-  assert.equal(ran.stdout.split("\n").at(-2), "44 passed");
+  assert.equal(ran.stdout.split("\n").at(-2), "45 passed");
 });
 
 // A program of the company libraries' built with --allow-libraries, every file in tools/ there for it to use,

@@ -29,6 +29,10 @@ and [DESIGN.md](DESIGN.md) has the reasons behind each change, a section for eac
   tab before its colon (`Content-Length : 5`) or a character a name can't have, a Content-Length together with a
   Transfer-Encoding, and a Transfer-Encoding that isn't exactly `chunked` (as `xchunked` was) are refused, where a
   proxy in front could take such a request as one, and server.folio as two (DESIGN §193).
+- **Security: oauth.folio takes only https addresses.** `provider` and `discover` refuse a sign-in address, a token
+  address (and an issuer's) that isn't `https://`, or `http://` to localhost, 127.0.0.1 or [::1], where the sign-in
+  address went to the system to open as it was, and a token address on plain http sent the code and the secret in
+  the clear. A provider with no sign-in address (`""`), for a program's own tokens, still works (DESIGN §193).
 - **The handwriting reader reads real handwriting.** It has still only seen digits it drew itself, but now 78
   ways of writing them, bent far more, and through a small convolutional network: of the 10,000 handwritten
   digits of the MNIST test set, drawn as the pad draws, it reads 93.2%, where it read 73.1%.

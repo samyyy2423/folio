@@ -7753,3 +7753,12 @@ a test that fails without it.
   header's name with a character RFC 9110 doesn't give a name (a space or tab among them), both Content-Length and
   Transfer-Encoding, a Transfer-Encoding that isn't exactly `chunked` (in any case of letters, trimmed), and a
   second Transfer-Encoding. A request as a client sends it is answered as it was.
+- **oauth.folio took any address for the sign-in and the tokens.** The sign-in address is handed to `rundll32
+  url.dll,FileProtocolHandler` or `xdg-open`, which open whatever it is (a file, or a program's own scheme), and a
+  token address on plain http sends the code, the client's secret and the tokens where anyone on the way can read
+  them. `provider` (and so `discover`, which makes one) now takes an `https://` address, or `http://` to
+  `localhost`, `127.0.0.1` or `[::1]`, where a program of one's own is signed in at (§113), and fails with
+  what it didn't take otherwise. The host is read as far as a `:`, `/`, `?` or `#`, and an `@` anywhere in it is
+  refused, so `http://localhost:80@example.com/` and `http://localhost.example.com/` aren't localhost. `discover` also
+  checks its issuer, whose document says where the rest goes. The sign-in address may be `""`, as it is for a
+  program that only asks for tokens of its own.
