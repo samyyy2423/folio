@@ -86,13 +86,13 @@ to test_only_secure_addresses
     set says to "oauth.folio takes only an https:// address for the "
     set ends to ", or an http:// one to localhost, 127.0.0.1 or [::1]"
     for each good in list of "https://id.example.com/token", "HTTPS://ID.example.com", "http://localhost/token", "http://localhost:8080/t?x=1",
-            "http://127.0.0.1:99", "http://[::1]:99/t", "HTTP://LocalHost/", "http://127.0.0.1#top"
+        "http://127.0.0.1:99", "http://[::1]:99/t", "HTTP://LocalHost/", "http://127.0.0.1#top"
         expect oauth's provider(good, good, "c") is not nothing
     end
     expect token_url of oauth's provider("", "https://id.example.com/token", "c") is "https://id.example.com/token" # no sign-in address, for tokens of its own
     for each bad in list of "http://id.example.com/token", "ftp://id.example.com/", "javascript:alert(1)", "file:///etc/passwd", "//id.example.com/token",
-            "id.example.com/token", " https://id.example.com", "http://", "http://localhost.evil.com/", "http://127.0.0.1.evil.com/",
-            "http://localhost:80@evil.com/", "http://evil.com@localhost/", "http://[::1/", "http://[::1]x/", "http://localhostx"
+        "id.example.com/token", " https://id.example.com", "http://", "http://localhost.evil.com/", "http://127.0.0.1.evil.com/",
+        "http://localhost:80@evil.com/", "http://evil.com@localhost/", "http://[::1/", "http://[::1]x/", "http://localhostx"
         expect failure_of(function gives oauth's provider(bad, "https://id.example.com/token", "c")) is not nothing
         expect failure_of(function gives oauth's provider("https://id.example.com/auth", bad, "c")) is says + "token address" + ends
     end
